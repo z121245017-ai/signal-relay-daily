@@ -5,6 +5,7 @@
 **Signal Relay (`信号中继：每日电路破译`)** is an original, 60-second daily spatial logic & digital-circuit puzzle built as an open-source MIT web instrument with native adapters for **Reddit Devvit Interactive Posts** and **ModelScope Studio (`sdk: static`)**.
 
 - **Live Web Edition (GitHub Pages)**: https://z121245017-ai.github.io/signal-relay-daily/
+- **60-Second Full HD (1080p) Bilingual Demo Video**: https://z121245017-ai.github.io/signal-relay-daily/demo.mp4
 - **Zero External Dependencies / Zero CDN Calls**: Single-file tactile bundle (`docs/index.html`) with pure WebAudio mechanical switch synthesis and instant `EN / 中文` toggle.
 - **365-Day Mathematical Guarantee**: Every UTC date (`YYYY-MM-DD`) is synthesized deterministically via `mulberry32` ray-graph construction and proven 100% solvable at its exact global-minimum click budget (`Par`) via canonical-order BFS.
 
@@ -76,7 +77,8 @@ signal-relay-daily/
 │   └── index.html            # Self-contained bilingual studio entry
 ├── scripts/
 │   ├── build-web.mjs         # Deterministic zero-dependency single-file HTML bundler
-│   └── verify-cdp.mjs        # Headless Chrome CDP verifier (1440×900 & 390×844, 0 errors, 0 CDN)
+│   ├── verify-cdp.mjs        # Headless Chrome CDP verifier (1440×900 & 390×844, 0 errors, 0 CDN)
+│   └── render-demo-video.mjs # Automated 60s 1080p CDP + FFmpeg bilingual demo video renderer
 ├── tests/
 │   └── signal-relay.test.mjs # 25 unit & regression tests incl. 365-day consecutive BFS audit
 ├── devvit.json               # Devvit Web v1 configuration
