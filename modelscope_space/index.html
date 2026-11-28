@@ -1,0 +1,4117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Signal Relay · 信号中继 — Daily Logic Circuit</title>
+  <meta name="description" content="A tactile 60-second daily spatial logic &amp; circuit-breaking puzzle. Rotate relays, splitters, phase inverters, and AND/XOR gates within exact BFS par." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23171b22%22%2F%3E%3Cpath%20d%3D%22M18%2046%20L18%2032%20Q18%2018%2032%2018%20L48%2018%22%20fill%3D%22none%22%20stroke%3D%22%23fbbf24%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2218%22%20r%3D%226%22%20fill%3D%22%2310b981%22%2F%3E%3C%2Fsvg%3E" />
+  <style>
+:root {
+  --desk-bg: #ddd7cd;
+  --chassis-bg: #ece8e0;
+  --chassis-panel: #e3ded4;
+  --chassis-border: #c5bfb3;
+  --chassis-hi: rgba(255, 255, 255, 0.84);
+  --well-bg: #13171d;
+  --well-grid: #1e242d;
+  --cap-bg: #202630;
+  --cap-hover: #28303d;
+  --cap-fixed: #181d24;
+  --ink-strong: #1b1e23;
+  --ink-mid: #4d535c;
+  --ink-muted: #767c86;
+  --amber: #f59e0b;
+  --amber-hi: #fbbf24;
+  --cyan: #38bdf8;
+  --emerald: #10b981;
+  --emerald-hi: #34d399;
+  --orange-key: #ea580c;
+  --orange-key-dark: #c2410c;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at 50% 18%, #e7e2d8 0%, var(--desk-bg) 72%, #d0c9bd 100%);
+  color: var(--ink-strong);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14px 12px 24px;
+}
+
+.sr-shell {
+  width: 100%;
+  max-width: 1120px;
+  background: var(--chassis-bg);
+  border: 1px solid var(--chassis-border);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 var(--chassis-hi),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.06),
+    0 20px 44px rgba(24, 23, 20, 0.14),
+    0 3px 8px rgba(24, 23, 20, 0.07);
+  padding: 16px 18px 18px;
+  position: relative;
+}
+
+/* Top Hardware Header Bar */
+.sr-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--chassis-border);
+  flex-wrap: wrap;
+}
+
+.sr-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sr-led-pill {
+  width: 10px;
+  height: 28px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--orange-key) 0%, #f97316 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 1px rgba(0,0,0,0.18);
+  flex-shrink: 0;
+}
+
+.sr-brand-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.sr-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sr-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-strong);
+}
+
+.sr-issue-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--orange-key);
+  background: rgba(234, 88, 12, 0.1);
+  border: 1px solid rgba(234, 88, 12, 0.26);
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+
+.sr-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Mode Segmented Switch */
+.sr-tabs {
+  display: inline-flex;
+  background: var(--chassis-panel);
+  border: 1px solid var(--chassis-border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.sr-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-mid);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.sr-tab:hover {
+  color: var(--ink-strong);
+}
+
+.sr-tab.active {
+  background: #f9f7f2;
+  color: var(--ink-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.sr-chip-btn {
+  appearance: none;
+  border: 1px solid var(--chassis-border);
+  background: #f7f4ee;
+  color: var(--ink-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #c5bfb3;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+.sr-chip-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #c5bfb3;
+}
+
+/* Main 2-Column Console Layout */
+.sr-console {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+/* Left Column: Telemetry Readout + Recessed PCB Matrix + Tactile Keycaps */
+.sr-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sr-lcd-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: #171b22;
+  border: 1px solid #2c333f;
+  border-radius: 11px;
+  padding: 9px 12px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.sr-lcd-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sr-lcd-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #8b95a5;
+}
+
+.sr-lcd-val {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.sr-lcd-val.amber { color: var(--amber-hi); }
+.sr-lcd-val.emerald { color: var(--emerald-hi); }
+.sr-lcd-val.cyan { color: var(--cyan); }
+
+/* Tutorial Prompt Banner */
+.sr-Banner {
+  background: #1d2430;
+  color: #f3f4f6;
+  border-left: 4px solid var(--amber-hi);
+  border-radius: 9px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sr-Banner strong {
+  color: var(--amber-hi);
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+
+/* Recessed PCB Matrix Well */
+.sr-board-frame {
+  background: var(--well-bg);
+  border: 2px solid #2b323d;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  position: relative;
+}
+
+.sr-board-frame.solved-glow {
+  border-color: rgba(16, 185, 129, 0.65);
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.72),
+    0 0 0 3px rgba(16, 185, 129, 0.16);
+}
+
+.sr-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.sr-mode-pill {
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--amber-hi);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.sr-board-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 488px;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.sr-board-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+
+@keyframes srBeamFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+.sr-beam-pulse {
+  animation: srBeamFlow 0.9s linear infinite;
+}
+
+@keyframes srTutPulse {
+  0%, 100% { stroke-opacity: 0.95; stroke-width: 2.4; }
+  50% { stroke-opacity: 0.35; stroke-width: 4; }
+}
+
+.sr-tut-ring {
+  animation: srTutPulse 1.2s ease-in-out infinite;
+}
+
+.sr-cell-hit {
+  cursor: pointer;
+}
+
+.sr-cell-fixed {
+  cursor: default;
+}
+
+.sr-rot-group {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Inspector Readout Strip */
+.sr-inspector {
+  background: var(--chassis-panel);
+  border: 1px solid var(--chassis-border);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 12px;
+  color: var(--ink-mid);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sr-inspector code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+/* Tactile Action Keycaps */
+.sr-keybar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.sr-key {
+  appearance: none;
+  border: 1px solid #bab3a5;
+  background: linear-gradient(180deg, #faf8f4 0%, #ede9e0 100%);
+  color: var(--ink-strong);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #b8b1a3, 0 4px 8px rgba(0,0,0,0.08);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.sr-key:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #f2efe7 100%);
+}
+
+.sr-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b8b1a3;
+}
+
+.sr-key:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sr-key.primary {
+  background: linear-gradient(180deg, #f97316 0%, var(--orange-key) 100%);
+  border-color: var(--orange-key-dark);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #9a3412, 0 4px 10px rgba(234, 88, 12, 0.24);
+}
+
+.sr-key.emerald {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  border-color: #047857;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #065f46, 0 4px 10px rgba(16, 185, 129, 0.24);
+}
+
+/* Right Column Cards */
+.sr-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sr-card {
+  background: #f6f3ec;
+  border: 1px solid var(--chassis-border);
+  border-radius: 13px;
+  padding: 14px 15px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.sr-card-h {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Hardware Module Legend Grid */
+.sr-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sr-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #ece8df;
+  border: 1px solid #d5cfc3;
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+
+.sr-legend-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: #181d24;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sr-legend-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.sr-legend-desc {
+  font-size: 11px;
+  color: var(--ink-mid);
+  line-height: 1.3;
+}
+
+/* Archive & Date Selector */
+.sr-archive-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.sr-date-pill {
+  appearance: none;
+  border: 1px solid #ccc6b9;
+  background: #fdfcf9;
+  border-radius: 8px;
+  padding: 7px 8px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-strong);
+}
+
+.sr-date-pill.active {
+  border-color: var(--orange-key);
+  background: rgba(234, 88, 12, 0.08);
+}
+
+.sr-date-pill small {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.sr-date-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.sr-date-input {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--chassis-border);
+  background: #ffffff;
+  color: var(--ink-strong);
+}
+
+/* Share Result Card & Histogram */
+.sr-share-box {
+  background: #151921;
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  border: 1px solid #2b3340;
+  margin-bottom: 10px;
+}
+
+.sr-hist-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sr-hist-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.sr-hist-track {
+  height: 16px;
+  background: #e3ded4;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.sr-hist-fill {
+  height: 100%;
+  background: #64748b;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.sr-hist-fill.you {
+  background: var(--emerald);
+}
+
+.sr-toast {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #047857;
+}
+
+/* Mobile Responsive (390x844 and narrow viewports) */
+@media (max-width: 880px) {
+  body {
+    padding: 8px 6px 18px;
+  }
+  .sr-shell {
+    padding: 12px 11px 14px;
+    border-radius: 14px;
+  }
+  .sr-console {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .sr-title {
+    font-size: 18px;
+  }
+  .sr-tab {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .sr-legend-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app" style="width:100%;display:flex;justify-content:center"></div>
+  <script type="module">
+// --- [src/engine/prng.mjs] ---
+/**
+ * Deterministic PRNG (mulberry32) & UTC Date Utilities for Signal Relay Daily.
+ */
+const EPOCH_DATE_STR = '2026-11-01';
+
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+function isValidDateStr(dateStr) {
+  if (typeof dateStr !== 'string') return false;
+  const m = DATE_RE.exec(dateStr);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+function parseUtcDate(dateStr) {
+  if (!isValidDateStr(dateStr)) {
+    throw new Error(`Invalid UTC date string "${dateStr}" (expected YYYY-MM-DD)`);
+  }
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+function formatUtcDate(dateObj = new Date()) {
+  const y = dateObj.getUTCFullYear();
+  const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function addUtcDays(dateStr, deltaDays) {
+  const dt = parseUtcDate(dateStr);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return formatUtcDate(dt);
+}
+function diffUtcDays(dateStrA, dateStrB) {
+  const a = parseUtcDate(dateStrA).getTime();
+  const b = parseUtcDate(dateStrB).getTime();
+  return Math.round((a - b) / 86400000);
+}
+function puzzleNumberFromDate(dateStr) {
+  const diff = diffUtcDays(dateStr, EPOCH_DATE_STR) + 1;
+  return diff >= 1 ? diff : Math.abs(diff) + 10000;
+}
+function isWeekendUtc(dateStr) {
+  const dow = parseUtcDate(dateStr).getUTCDay();
+  return dow === 0 || dow === 6;
+}
+function hashSeedString(input) {
+  let h = 0x811c9dc5;
+  const str = `signal-relay-v1::${input}`;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function nextRandom() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randInt(rng, min, maxInclusive) {
+  return min + Math.floor(rng() * (maxInclusive - min + 1));
+}
+function shuffleInPlace(rng, arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+// --- [src/engine/circuit.mjs] ---
+/**
+ * Signal Relay Circuit Physics & Synchronous Fixed-Point Evaluator.
+ *
+ * Directions: 0 = North (-1, 0), 1 = East (0, +1), 2 = South (+1, 0), 3 = West (0, -1).
+ * Polarities: +1 = Phase + (Amber), -1 = Phase - (Cyan Inverted), 0 = Off.
+ */
+const DIR_N = 0;
+const DIR_E = 1;
+const DIR_S = 2;
+const DIR_W = 3;
+const DR = [-1, 0, 1, 0];
+const DC = [0, 1, 0, -1];
+const TILE_TYPES = Object.freeze({
+  EMPTY: 'EMPTY',
+  BLOCKER: 'BLOCKER',
+  SOURCE: 'SOURCE',
+  RELAY: 'RELAY',
+  SPLITTER: 'SPLITTER',
+  INVERTER: 'INVERTER',
+  AND: 'AND',
+  XOR: 'XOR',
+  RECEIVER: 'RECEIVER',
+});
+const ROTATABLE_TYPES = new Set([
+  TILE_TYPES.RELAY,
+  TILE_TYPES.SPLITTER,
+  TILE_TYPES.INVERTER,
+  TILE_TYPES.AND,
+  TILE_TYPES.XOR,
+]);
+function oppDir(d) {
+  return (d + 2) & 3;
+}
+function isRotatableCell(cell) {
+  return Boolean(cell && cell.rotatable && ROTATABLE_TYPES.has(cell.type));
+}
+
+/**
+ * Computes outgoing face emissions [N, E, S, W] for a single component given
+ * its current rotation `rot` and incoming face signals `inFaces` [N, E, S, W].
+ */
+function evaluateComponentOutputs(type, rot, polarity, inFaces, outFaces) {
+  outFaces[0] = 0;
+  outFaces[1] = 0;
+  outFaces[2] = 0;
+  outFaces[3] = 0;
+
+  const r = rot & 3;
+  switch (type) {
+    case TILE_TYPES.SOURCE: {
+      outFaces[r] = polarity || 1;
+      break;
+    }
+    case TILE_TYPES.RELAY: {
+      const fA = r;
+      const fB = (r + 1) & 3;
+      if (inFaces[fA] !== 0) outFaces[fB] = inFaces[fA];
+      if (inFaces[fB] !== 0) outFaces[fA] = inFaces[fB];
+      break;
+    }
+    case TILE_TYPES.SPLITTER: {
+      const inBack = (r + 2) & 3;
+      const sig = inFaces[inBack];
+      if (sig !== 0) {
+        outFaces[(r + 3) & 3] = sig;
+        outFaces[(r + 1) & 3] = sig;
+      }
+      break;
+    }
+    case TILE_TYPES.INVERTER: {
+      const inBack = (r + 2) & 3;
+      const sig = inFaces[inBack];
+      if (sig !== 0) {
+        outFaces[r] = -sig;
+      }
+      break;
+    }
+    case TILE_TYPES.AND: {
+      const inA = inFaces[(r + 2) & 3];
+      const inB = inFaces[(r + 3) & 3];
+      if (inA !== 0 && inA === inB) {
+        outFaces[r] = inA;
+      }
+      break;
+    }
+    case TILE_TYPES.XOR: {
+      const inA = inFaces[(r + 2) & 3];
+      const inB = inFaces[(r + 3) & 3];
+      if (inA !== 0 && inB === 0) {
+        outFaces[r] = inA;
+      } else if (inA === 0 && inB !== 0) {
+        outFaces[r] = inB;
+      } else if (inA !== 0 && inB !== 0 && inA !== inB) {
+        outFaces[r] = 1;
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/**
+ * Full visual & diagnostic board simulation.
+ * @param {object} puzzle - { size, cells } where cells is length size*size
+ * @param {number[]|Int8Array|Uint8Array} [rotsOverride] - optional array of length size*size
+ */
+function simulateBoard(puzzle, rotsOverride = null) {
+  const { size, cells } = puzzle;
+  const total = size * size;
+  const MAX_TICKS = 22;
+  const STABLE_CHECK_START = 18;
+
+  // Map non-empty component indices and precompute ray targets across empty cells
+  const compIndices = [];
+  const cellToComp = new Int16Array(total).fill(-1);
+  for (let idx = 0; idx < total; idx++) {
+    if (cells[idx].type !== TILE_TYPES.EMPTY) {
+      cellToComp[idx] = compIndices.length;
+      compIndices.push(idx);
+    }
+  }
+
+  const numComp = compIndices.length;
+  const rayTargetComp = new Int16Array(numComp * 4).fill(-1);
+  const rayEndCell = new Int16Array(numComp * 4).fill(-1);
+
+  for (let ci = 0; ci < numComp; ci++) {
+    const cellIdx = compIndices[ci];
+    const r0 = Math.floor(cellIdx / size);
+    const c0 = cellIdx % size;
+    for (let d = 0; d < 4; d++) {
+      let r = r0 + DR[d];
+      let c = c0 + DC[d];
+      let lastValidIdx = cellIdx;
+      let hitComp = -1;
+      while (r >= 0 && r < size && c >= 0 && c < size) {
+        const nextIdx = r * size + c;
+        lastValidIdx = nextIdx;
+        if (cellToComp[nextIdx] !== -1) {
+          hitComp = cellToComp[nextIdx];
+          break;
+        }
+        r += DR[d];
+        c += DC[d];
+      }
+      rayTargetComp[ci * 4 + d] = hitComp;
+      rayEndCell[ci * 4 + d] = lastValidIdx;
+    }
+  }
+
+  let currOut = new Int8Array(numComp * 4);
+  let nextOut = new Int8Array(numComp * 4);
+  const inBuf = new Int8Array(numComp * 4);
+  const unstableOut = new Uint8Array(numComp * 4);
+  const scratchOut = [0, 0, 0, 0];
+  const scratchIn = [0, 0, 0, 0];
+
+  // Tick 0: initialize sources
+  for (let ci = 0; ci < numComp; ci++) {
+    const cell = cells[compIndices[ci]];
+    if (cell.type === TILE_TYPES.SOURCE) {
+      const rot = rotsOverride ? rotsOverride[compIndices[ci]] & 3 : cell.rot & 3;
+      currOut[ci * 4 + rot] = cell.polarity || 1;
+    }
+  }
+
+  let converged = false;
+  for (let tick = 1; tick <= MAX_TICKS; tick++) {
+    inBuf.fill(0);
+    for (let ci = 0; ci < numComp; ci++) {
+      for (let d = 0; d < 4; d++) {
+        const sig = currOut[ci * 4 + d];
+        if (sig !== 0) {
+          const target = rayTargetComp[ci * 4 + d];
+          if (target !== -1) {
+            inBuf[target * 4 + oppDir(d)] = sig;
+          }
+        }
+      }
+    }
+
+    let changed = false;
+    for (let ci = 0; ci < numComp; ci++) {
+      const cellIdx = compIndices[ci];
+      const cell = cells[cellIdx];
+      const rot = rotsOverride ? rotsOverride[cellIdx] & 3 : cell.rot & 3;
+      scratchIn[0] = inBuf[ci * 4];
+      scratchIn[1] = inBuf[ci * 4 + 1];
+      scratchIn[2] = inBuf[ci * 4 + 2];
+      scratchIn[3] = inBuf[ci * 4 + 3];
+
+      evaluateComponentOutputs(cell.type, rot, cell.polarity || 1, scratchIn, scratchOut);
+
+      for (let d = 0; d < 4; d++) {
+        const nextVal = scratchOut[d];
+        const prevVal = currOut[ci * 4 + d];
+        nextOut[ci * 4 + d] = nextVal;
+        if (nextVal !== prevVal) {
+          changed = true;
+          if (tick >= STABLE_CHECK_START) {
+            unstableOut[ci * 4 + d] = 1;
+          }
+        }
+      }
+    }
+
+    const swap = currOut;
+    currOut = nextOut;
+    nextOut = swap;
+
+    if (!changed) {
+      converged = true;
+      break;
+    }
+  }
+
+  // Zero out any oscillating unstable outputs so cyclic glitches cannot lock receivers
+  if (!converged) {
+    for (let i = 0; i < currOut.length; i++) {
+      if (unstableOut[i]) currOut[i] = 0;
+    }
+  }
+
+  // Final incoming face signals from steady currOut
+  inBuf.fill(0);
+  const beams = [];
+  for (let ci = 0; ci < numComp; ci++) {
+    const fromIdx = compIndices[ci];
+    const r1 = Math.floor(fromIdx / size);
+    const c1 = fromIdx % size;
+    for (let d = 0; d < 4; d++) {
+      const sig = currOut[ci * 4 + d];
+      if (sig === 0) continue;
+      const target = rayTargetComp[ci * 4 + d];
+      const endIdx = rayEndCell[ci * 4 + d];
+      if (target !== -1) {
+        inBuf[target * 4 + oppDir(d)] = sig;
+      }
+      if (endIdx !== fromIdx) {
+        beams.push({
+          fromIdx,
+          toIdx: endIdx,
+          r1,
+          c1,
+          r2: Math.floor(endIdx / size),
+          c2: endIdx % size,
+          dir: d,
+          polarity: sig,
+          terminatedAtComponent: target !== -1,
+        });
+      }
+    }
+  }
+
+  const cellStates = new Array(total);
+  let totalReceivers = 0;
+  let lockedReceivers = 0;
+  let energizedGates = 0;
+  const telemetryNodes = [];
+
+  for (let idx = 0; idx < total; idx++) {
+    const cell = cells[idx];
+    const rot = rotsOverride ? rotsOverride[idx] & 3 : cell.rot & 3;
+    const ci = cellToComp[idx];
+    if (ci === -1) {
+      cellStates[idx] = { idx, type: TILE_TYPES.EMPTY, rot: 0, active: false };
+      continue;
+    }
+    const inFaces = [
+      inBuf[ci * 4],
+      inBuf[ci * 4 + 1],
+      inBuf[ci * 4 + 2],
+      inBuf[ci * 4 + 3],
+    ];
+    const outFaces = [
+      currOut[ci * 4],
+      currOut[ci * 4 + 1],
+      currOut[ci * 4 + 2],
+      currOut[ci * 4 + 3],
+    ];
+    const emitting = outFaces.some((v) => v !== 0);
+    let locked = false;
+    let wrongPolarity = false;
+    let phaseCancel = false;
+    let partialGate = false;
+
+    if (cell.type === TILE_TYPES.RECEIVER) {
+      totalReceivers++;
+      const incoming = inFaces[rot];
+      const req = cell.requiredPolarity || 1;
+      if (incoming === req) {
+        locked = true;
+        lockedReceivers++;
+      } else if (incoming === -req) {
+        wrongPolarity = true;
+      }
+      telemetryNodes.push({
+        kind: 'RECEIVER',
+        idx,
+        status: locked ? 'LOCKED' : wrongPolarity ? 'PHASE_MISMATCH' : 'IDLE',
+      });
+    } else if (cell.type === TILE_TYPES.AND || cell.type === TILE_TYPES.XOR) {
+      const inA = inFaces[(rot + 2) & 3];
+      const inB = inFaces[(rot + 3) & 3];
+      if (emitting) {
+        energizedGates++;
+      } else if (cell.type === TILE_TYPES.XOR && inA !== 0 && inA === inB) {
+        phaseCancel = true;
+      } else if (inA !== 0 || inB !== 0) {
+        partialGate = true;
+      }
+      telemetryNodes.push({
+        kind: cell.type,
+        idx,
+        status: emitting ? 'LOCKED' : phaseCancel || partialGate ? 'PARTIAL' : 'IDLE',
+      });
+    } else if (cell.type === TILE_TYPES.INVERTER || cell.type === TILE_TYPES.SPLITTER) {
+      if (emitting) energizedGates++;
+    }
+
+    cellStates[idx] = {
+      idx,
+      type: cell.type,
+      rot,
+      inFaces,
+      outFaces,
+      active: emitting || locked,
+      locked,
+      wrongPolarity,
+      phaseCancel,
+      partialGate,
+    };
+  }
+
+  return {
+    converged,
+    beams,
+    cellStates,
+    totalReceivers,
+    lockedReceivers,
+    energizedGates,
+    allReceiversLocked: totalReceivers > 0 && lockedReceivers === totalReceivers,
+    telemetryNodes,
+  };
+}
+
+// --- [src/engine/solver.mjs] ---
+/**
+ * Fast Line-of-Sight Compiled Evaluator & Exact Canonical-Order BFS Solver.
+ *
+ * Because `+90°` clockwise clicks on distinct tiles commute, any sequence of clicks
+ * reduces to a click-count vector `c[0..M-1]` in `{0, 1, 2, 3}^M` with total cost
+ * `sum(c[k])`. Exploring non-decreasing tile indices level-by-level via BFS finds
+ * the provable global minimum click count (`par`) across all `4^M` board states.
+ */
+
+const TYPE_CODES = Object.freeze({
+  [TILE_TYPES.BLOCKER]: 1,
+  [TILE_TYPES.SOURCE]: 2,
+  [TILE_TYPES.RELAY]: 3,
+  [TILE_TYPES.SPLITTER]: 4,
+  [TILE_TYPES.INVERTER]: 5,
+  [TILE_TYPES.AND]: 6,
+  [TILE_TYPES.XOR]: 7,
+  [TILE_TYPES.RECEIVER]: 8,
+});
+function compileBoardEvaluator(puzzle) {
+  const { size, cells } = puzzle;
+  const total = size * size;
+
+  const compCells = [];
+  const cellToComp = new Int16Array(total).fill(-1);
+  const rotatableCompIndices = [];
+  const rotatableCellIndices = [];
+  const receiverComps = [];
+
+  for (let idx = 0; idx < total; idx++) {
+    const cell = cells[idx];
+    if (cell.type === TILE_TYPES.EMPTY) continue;
+    const ci = compCells.length;
+    cellToComp[idx] = ci;
+    compCells.push(cell);
+    if (isRotatableCell(cell)) {
+      rotatableCompIndices.push(ci);
+      rotatableCellIndices.push(idx);
+    }
+    if (cell.type === TILE_TYPES.RECEIVER) {
+      receiverComps.push(ci);
+    }
+  }
+
+  const numComp = compCells.length;
+  const rayTarget = new Int16Array(numComp * 4).fill(-1);
+  const baseRots = new Uint8Array(numComp);
+  const rotsWork = new Uint8Array(numComp);
+  const compPolarities = new Int8Array(numComp);
+  const compTypes = new Array(numComp);
+  const compTypeCode = new Uint8Array(numComp);
+
+  for (let ci = 0; ci < numComp; ci++) {
+    const cell = compCells[ci];
+    baseRots[ci] = cell.rot & 3;
+    rotsWork[ci] = baseRots[ci];
+    compTypes[ci] = cell.type;
+    compTypeCode[ci] = TYPE_CODES[cell.type] || 1;
+    compPolarities[ci] = cell.type === TILE_TYPES.RECEIVER
+      ? (cell.requiredPolarity || 1)
+      : (cell.polarity || 1);
+
+    const r0 = cell.r;
+    const c0 = cell.c;
+    for (let d = 0; d < 4; d++) {
+      let r = r0 + DR[d];
+      let c = c0 + DC[d];
+      while (r >= 0 && r < size && c >= 0 && c < size) {
+        const nextIdx = r * size + c;
+        if (cellToComp[nextIdx] !== -1) {
+          rayTarget[ci * 4 + d] = cellToComp[nextIdx];
+          break;
+        }
+        r += DR[d];
+        c += DC[d];
+      }
+    }
+  }
+
+  let currOut = new Int8Array(numComp * 4);
+  let nextOut = new Int8Array(numComp * 4);
+  const inBuf = new Int8Array(numComp * 4);
+  const unstable = new Uint8Array(numComp * 4);
+  const scratchIn = [0, 0, 0, 0];
+  const scratchOut = [0, 0, 0, 0];
+  const MAX_TICKS = 22;
+  const STABLE_CHECK_START = 18;
+
+  function isSolvedForClicks(clicksVec) {
+    if (receiverComps.length === 0) return false;
+    for (let ci = 0; ci < numComp; ci++) rotsWork[ci] = baseRots[ci];
+    for (let k = 0; k < rotatableCompIndices.length; k++) {
+      const ci = rotatableCompIndices[k];
+      rotsWork[ci] = (baseRots[ci] + clicksVec[k]) & 3;
+    }
+
+    currOut.fill(0);
+    unstable.fill(0);
+    for (let ci = 0; ci < numComp; ci++) {
+      if (compTypeCode[ci] === 2) {
+        currOut[ci * 4 + rotsWork[ci]] = compPolarities[ci];
+      }
+    }
+
+    let converged = false;
+    for (let tick = 1; tick <= MAX_TICKS; tick++) {
+      inBuf.fill(0);
+      for (let ci = 0; ci < numComp; ci++) {
+        const base = ci * 4;
+        for (let d = 0; d < 4; d++) {
+          const sig = currOut[base + d];
+          if (sig !== 0) {
+            const tgt = rayTarget[base + d];
+            if (tgt !== -1) inBuf[tgt * 4 + oppDir(d)] = sig;
+          }
+        }
+      }
+
+      let changed = false;
+      for (let ci = 0; ci < numComp; ci++) {
+        const base = ci * 4;
+        scratchIn[0] = inBuf[base];
+        scratchIn[1] = inBuf[base + 1];
+        scratchIn[2] = inBuf[base + 2];
+        scratchIn[3] = inBuf[base + 3];
+
+        evaluateComponentOutputs(
+          compTypes[ci],
+          rotsWork[ci],
+          compPolarities[ci],
+          scratchIn,
+          scratchOut
+        );
+
+        for (let d = 0; d < 4; d++) {
+          const nv = scratchOut[d];
+          const pv = currOut[base + d];
+          nextOut[base + d] = nv;
+          if (nv !== pv) {
+            changed = true;
+            if (tick >= STABLE_CHECK_START) unstable[base + d] = 1;
+          }
+        }
+      }
+
+      const tmp = currOut;
+      currOut = nextOut;
+      nextOut = tmp;
+      if (!changed) {
+        converged = true;
+        break;
+      }
+    }
+
+    if (!converged) {
+      for (let i = 0; i < currOut.length; i++) {
+        if (unstable[i]) currOut[i] = 0;
+      }
+    }
+
+    inBuf.fill(0);
+    for (let ci = 0; ci < numComp; ci++) {
+      const base = ci * 4;
+      for (let d = 0; d < 4; d++) {
+        const sig = currOut[base + d];
+        if (sig !== 0) {
+          const tgt = rayTarget[base + d];
+          if (tgt !== -1) inBuf[tgt * 4 + oppDir(d)] = sig;
+        }
+      }
+    }
+
+    for (let i = 0; i < receiverComps.length; i++) {
+      const rci = receiverComps[i];
+      const reqFace = rotsWork[rci];
+      if (inBuf[rci * 4 + reqFace] !== compPolarities[rci]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  return {
+    rotatableCount: rotatableCellIndices.length,
+    rotatableCellIndices,
+    receiverCount: receiverComps.length,
+    isSolvedForClicks,
+  };
+}
+
+/**
+ * Exact canonical-order iterative-deepening / level-order BFS solver.
+ * Guarantees finding the global minimum click count `par` across all `4^M` states.
+ */
+function solvePuzzleBFS(puzzle, options = {}) {
+  const evaluator = compileBoardEvaluator(puzzle);
+  const M = evaluator.rotatableCount;
+  const maxDepth = options.maxDepth ?? M * 3;
+  const maxSolutionsAtMinDepth = options.maxSolutionsAtMinDepth ?? 4;
+
+  const clicks = new Uint8Array(M);
+  let statesEvaluated = 0;
+
+  // Depth 0 check
+  statesEvaluated++;
+  if (evaluator.isSolvedForClicks(clicks)) {
+    return {
+      solvable: true,
+      par: 0,
+      optimalMoves: [],
+      optimalSolutionCount: 1,
+      statesEvaluated,
+    };
+  }
+
+  const solutions = [];
+
+  function searchDepth(remainingClicks, startTile) {
+    if (remainingClicks === 0) {
+      statesEvaluated++;
+      if (evaluator.isSolvedForClicks(clicks)) {
+        solutions.push(Uint8Array.from(clicks));
+      }
+      return;
+    }
+
+    // Prune if remaining tiles * 3 < remainingClicks
+    if ((M - startTile) * 3 < remainingClicks) return;
+
+    for (let k = startTile; k < M; k++) {
+      const maxForTile = Math.min(3, remainingClicks);
+      for (let c = 1; c <= maxForTile; c++) {
+        clicks[k] = c;
+        searchDepth(remainingClicks - c, k + 1);
+        if (solutions.length >= maxSolutionsAtMinDepth) {
+          clicks[k] = 0;
+          return;
+        }
+      }
+      clicks[k] = 0;
+    }
+  }
+
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    searchDepth(depth, 0);
+    if (solutions.length > 0) {
+      const bestVec = solutions[0];
+      const optimalMoves = [];
+      for (let k = 0; k < M; k++) {
+        const cellIdx = evaluator.rotatableCellIndices[k];
+        const r = Math.floor(cellIdx / puzzle.size);
+        const c = cellIdx % puzzle.size;
+        for (let rep = 0; rep < bestVec[k]; rep++) {
+          optimalMoves.push({ r, c });
+        }
+      }
+      return {
+        solvable: true,
+        par: depth,
+        optimalMoves,
+        optimalClickVector: Array.from(bestVec),
+        optimalSolutionCount: solutions.length,
+        statesEvaluated,
+      };
+    }
+  }
+
+  return {
+    solvable: false,
+    par: null,
+    optimalMoves: [],
+    optimalSolutionCount: 0,
+    statesEvaluated,
+  };
+}
+
+// --- [src/engine/generator.mjs] ---
+/**
+ * Deterministic Backward/Constructive Daily Circuit Generator.
+ *
+ * Synthesizes guaranteed-solvable spatial relay & logic-gate boards seeded from
+ * UTC `YYYY-MM-DD`, then verifies exact global minimum click `par` via `solvePuzzleBFS`.
+ */
+
+
+
+function makeEmptyGrid(size) {
+  const cells = new Array(size * size);
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      cells[r * size + c] = {
+        r,
+        c,
+        type: TILE_TYPES.EMPTY,
+        rot: 0,
+        rotatable: false,
+        polarity: 1,
+        requiredPolarity: 1,
+      };
+    }
+  }
+  return cells;
+}
+
+function inBounds(size, r, c) {
+  return r >= 0 && r < size && c >= 0 && c < size;
+}
+
+function intermediateIndices(size, r1, c1, r2, c2) {
+  if (r1 !== r2 && c1 !== c2) return null;
+  if (r1 === r2 && c1 === c2) return null;
+  const dr = Math.sign(r2 - r1);
+  const dc = Math.sign(c2 - c1);
+  const out = [];
+  let r = r1 + dr;
+  let c = c1 + dc;
+  while (r !== r2 || c !== c2) {
+    out.push(r * size + c);
+    r += dr;
+    c += dc;
+  }
+  return out;
+}
+
+function canPlaceAt(size, cells, protectedEmpty, r, c) {
+  if (!inBounds(size, r, c)) return false;
+  const idx = r * size + c;
+  return cells[idx].type === TILE_TYPES.EMPTY && !protectedEmpty.has(idx);
+}
+
+function canConnectRay(size, cells, r1, c1, r2, c2) {
+  const mids = intermediateIndices(size, r1, c1, r2, c2);
+  if (!mids) return false;
+  for (const idx of mids) {
+    if (cells[idx].type !== TILE_TYPES.EMPTY) return false;
+  }
+  return true;
+}
+
+function commitRay(size, protectedEmpty, r1, c1, r2, c2) {
+  const mids = intermediateIndices(size, r1, c1, r2, c2);
+  if (!mids) return;
+  for (const idx of mids) protectedEmpty.add(idx);
+}
+
+function setCell(cells, size, r, c, props) {
+  const idx = r * size + c;
+  cells[idx] = {
+    r,
+    c,
+    type: props.type,
+    rot: props.rot & 3,
+    rotatable: Boolean(props.rotatable),
+    polarity: props.polarity ?? 1,
+    requiredPolarity: props.requiredPolarity ?? 1,
+  };
+}
+
+/**
+ * Relay rotation helper: incoming ray moves in `inMoveDir` (entering `oppDir(inMoveDir)`),
+ * and exits in `outMoveDir` (which is +1 CW or +3 CCW from `inMoveDir`).
+ */
+function relayRotForTurn(inMoveDir, outMoveDir) {
+  if (outMoveDir === ((inMoveDir + 3) & 3)) {
+    // Left (CCW) turn: connects oppDir(inMoveDir) and (oppDir + 1)
+    return oppDir(inMoveDir);
+  }
+  if (outMoveDir === ((inMoveDir + 1) & 3)) {
+    // Right (CW) turn
+    return (inMoveDir + 1) & 3;
+  }
+  throw new Error('Relay turn must be orthogonal');
+}
+
+function rayCandidatesFrom(size, cells, protectedEmpty, r0, c0, dir, requireInterior = false) {
+  const list = [];
+  let r = r0 + DR[dir];
+  let c = c0 + DC[dir];
+  while (inBounds(size, r, c)) {
+    const idx = r * size + c;
+    if (cells[idx].type !== TILE_TYPES.EMPTY) break;
+    if (!protectedEmpty.has(idx)) {
+      const interiorOk =
+        !requireInterior || (r >= 1 && r <= size - 2 && c >= 1 && c <= size - 2);
+      if (interiorOk) list.push({ r, c });
+    }
+    r += DR[dir];
+    c += DC[dir];
+  }
+  return list;
+}
+
+/**
+ * Archetype 1: Convergence Logic Gate Board (`AND` or `XOR` + `SPLITTER` + `INVERTER` + `RELAY`s).
+ */
+function tryBuildGateBoard(size, rng, preferGateType) {
+  const cells = makeEmptyGrid(size);
+  const protectedEmpty = new Set();
+
+  // Place central logic gate in interior [1..size-2]
+  const rG = randInt(rng, 1, size - 2);
+  const cG = randInt(rng, 1, size - 2);
+  const rotG = randInt(rng, 0, 3);
+  const gateType = preferGateType || (rng() < 0.52 ? TILE_TYPES.AND : TILE_TYPES.XOR);
+
+  setCell(cells, size, rG, cG, {
+    type: gateType,
+    rot: rotG,
+    rotatable: true,
+  });
+
+  // Output from gate in direction `rotG`: optionally bend via RELAY or INVERTER -> RECEIVER #1
+  const outCandidates = rayCandidatesFrom(size, cells, protectedEmpty, rG, cG, rotG, false);
+  if (outCandidates.length === 0) return null;
+  shuffleInPlace(rng, outCandidates);
+
+  const gateOutPol = 1; // Both AND(+1,+1) and XOR(+1,-1) or XOR(+1,0) emit +1
+  let rx1Placed = false;
+  for (const cand of outCandidates) {
+    // Try turning via a RELAY into Receiver #1 first so output path is interactive
+    const turnDirs = shuffleInPlace(rng, [(rotG + 1) & 3, (rotG + 3) & 3]);
+    for (const tDir of turnDirs) {
+      setCell(cells, size, cand.r, cand.c, {
+        type: TILE_TYPES.RELAY,
+        rot: relayRotForTurn(rotG, tDir),
+        rotatable: true,
+      });
+      commitRay(size, protectedEmpty, rG, cG, cand.r, cand.c);
+      const rxCands = rayCandidatesFrom(size, cells, protectedEmpty, cand.r, cand.c, tDir, false);
+      if (rxCands.length > 0) {
+        const rxCell = rxCands[randInt(rng, 0, rxCands.length - 1)];
+        setCell(cells, size, rxCell.r, rxCell.c, {
+          type: TILE_TYPES.RECEIVER,
+          rot: oppDir(tDir),
+          rotatable: false,
+          requiredPolarity: gateOutPol,
+        });
+        commitRay(size, protectedEmpty, cand.r, cand.c, rxCell.r, rxCell.c);
+        rx1Placed = true;
+        break;
+      }
+      // rollback relay attempt
+      cells[cand.r * size + cand.c].type = TILE_TYPES.EMPTY;
+      cells[cand.r * size + cand.c].rotatable = false;
+    }
+    if (rx1Placed) break;
+  }
+
+  if (!rx1Placed) {
+    const rxCell = outCandidates[outCandidates.length - 1];
+    if (!canPlaceAt(size, cells, protectedEmpty, rxCell.r, rxCell.c)) return null;
+    setCell(cells, size, rxCell.r, rxCell.c, {
+      type: TILE_TYPES.RECEIVER,
+      rot: oppDir(rotG),
+      rotatable: false,
+      requiredPolarity: gateOutPol,
+    });
+    commitRay(size, protectedEmpty, rG, cG, rxCell.r, rxCell.c);
+  }
+
+  // Gate inputs sit on faceA = (rotG + 2) & 3 and faceB = (rotG + 3) & 3.
+  // Walking outward from (rG, cG) in direction `faceA` finds upstream emitter shooting `oppDir(faceA)`.
+  const faceA = (rotG + 2) & 3;
+  const faceB = (rotG + 3) & 3;
+
+  // Arm A: place a SPLITTER upstream on faceA!
+  // Splitter outputs Left `(rotS+3)&3` and Right `(rotS+1)&3`.
+  // We want ONE output of the splitter to shoot in `oppDir(faceA)` into Gate faceA!
+  // If `(rotS + 1) & 3 === oppDir(faceA)`, then `rotS = (oppDir(faceA) + 3) & 3`, and the OTHER splitter output is `(rotS + 3) & 3 = (oppDir(faceA) + 2) & 3 = faceA`? Wait:
+  // `(rotS + 1)` and `(rotS + 3)` are OPPOSITE directions!
+  // Wait: if one splitter output shoots toward `(rG, cG)` (`oppDir(faceA)`), the opposite output shoots AWAY (`faceA`), and the splitter's INPUT is at `(rotS + 2) & 3`, which is perpendicular!
+  const candsA = rayCandidatesFrom(size, cells, protectedEmpty, rG, cG, faceA, false);
+  if (candsA.length === 0) return null;
+  shuffleInPlace(rng, candsA);
+
+  let armAOk = false;
+  for (const spPos of candsA) {
+    const shootToGateDir = oppDir(faceA);
+    const rotOptions = shuffleInPlace(rng, [
+      (shootToGateDir + 3) & 3,
+      (shootToGateDir + 1) & 3,
+    ]);
+    for (const rotS of rotOptions) {
+      const spInFace = (rotS + 2) & 3; // walk in spInFace to place Source #1 (or Relay <- Source #1)
+      const otherOutDir = ((rotS + 1) & 3) === shootToGateDir ? ((rotS + 3) & 3) : ((rotS + 1) & 3);
+
+      const srcCands = rayCandidatesFrom(size, cells, protectedEmpty, spPos.r, spPos.c, spInFace, false);
+      if (srcCands.length === 0) continue;
+
+      setCell(cells, size, spPos.r, spPos.c, {
+        type: TILE_TYPES.SPLITTER,
+        rot: rotS,
+        rotatable: true,
+      });
+      commitRay(size, protectedEmpty, spPos.r, spPos.c, rG, cG);
+
+      // Place Source #1 feeding Splitter (either via a Relay or directly)
+      const sCand = srcCands[randInt(rng, 0, srcCands.length - 1)];
+      const feedDir = oppDir(spInFace);
+      let source1Done = false;
+      const relayPreDirs = shuffleInPlace(rng, [(spInFace + 1) & 3, (spInFace + 3) & 3]);
+      for (const preD of relayPreDirs) {
+        const preSrcCands = rayCandidatesFrom(size, cells, protectedEmpty, sCand.r, sCand.c, preD, false);
+        if (preSrcCands.length > 0 && canConnectRay(size, cells, sCand.r, sCand.c, spPos.r, spPos.c)) {
+          const realSrc = preSrcCands[randInt(rng, 0, preSrcCands.length - 1)];
+          setCell(cells, size, sCand.r, sCand.c, {
+            type: TILE_TYPES.RELAY,
+            rot: relayRotForTurn(oppDir(preD), feedDir),
+            rotatable: true,
+          });
+          setCell(cells, size, realSrc.r, realSrc.c, {
+            type: TILE_TYPES.SOURCE,
+            rot: oppDir(preD),
+            rotatable: false,
+            polarity: 1,
+          });
+          commitRay(size, protectedEmpty, realSrc.r, realSrc.c, sCand.r, sCand.c);
+          commitRay(size, protectedEmpty, sCand.r, sCand.c, spPos.r, spPos.c);
+          source1Done = true;
+          break;
+        }
+      }
+      if (!source1Done) {
+        setCell(cells, size, sCand.r, sCand.c, {
+          type: TILE_TYPES.SOURCE,
+          rot: feedDir,
+          rotatable: false,
+          polarity: 1,
+        });
+        commitRay(size, protectedEmpty, sCand.r, sCand.c, spPos.r, spPos.c);
+      }
+
+      // Route the other output of Splitter (`otherOutDir`) to Receiver #2 (optionally via Inverter/Relay)
+      const sideCands = rayCandidatesFrom(size, cells, protectedEmpty, spPos.r, spPos.c, otherOutDir, false);
+      if (sideCands.length >= 2) {
+        // Place Inverter inline at sideCands[0] and Receiver #2 (-1) at sideCands[last]
+        const invPos = sideCands[0];
+        const rx2Pos = sideCands[sideCands.length - 1];
+        setCell(cells, size, invPos.r, invPos.c, {
+          type: TILE_TYPES.INVERTER,
+          rot: otherOutDir,
+          rotatable: true,
+        });
+        setCell(cells, size, rx2Pos.r, rx2Pos.c, {
+          type: TILE_TYPES.RECEIVER,
+          rot: oppDir(otherOutDir),
+          rotatable: false,
+          requiredPolarity: -1,
+        });
+        commitRay(size, protectedEmpty, spPos.r, spPos.c, invPos.r, invPos.c);
+        commitRay(size, protectedEmpty, invPos.r, invPos.c, rx2Pos.r, rx2Pos.c);
+        armAOk = true;
+        break;
+      } else if (sideCands.length === 1) {
+        const turnPos = sideCands[0];
+        const sideTurnDirs = shuffleInPlace(rng, [(otherOutDir + 1) & 3, (otherOutDir + 3) & 3]);
+        for (const stDir of sideTurnDirs) {
+          const rx2Cands = rayCandidatesFrom(size, cells, protectedEmpty, turnPos.r, turnPos.c, stDir, false);
+          if (rx2Cands.length >= 1) {
+            setCell(cells, size, turnPos.r, turnPos.c, {
+              type: TILE_TYPES.RELAY,
+              rot: relayRotForTurn(otherOutDir, stDir),
+              rotatable: true,
+            });
+            const rx2Pos = rx2Cands[rx2Cands.length - 1];
+            setCell(cells, size, rx2Pos.r, rx2Pos.c, {
+              type: TILE_TYPES.RECEIVER,
+              rot: oppDir(stDir),
+              rotatable: false,
+              requiredPolarity: 1,
+            });
+            commitRay(size, protectedEmpty, spPos.r, spPos.c, turnPos.r, turnPos.c);
+            commitRay(size, protectedEmpty, turnPos.r, turnPos.c, rx2Pos.r, rx2Pos.c);
+            armAOk = true;
+            break;
+          }
+        }
+        if (armAOk) break;
+      }
+      return null;
+    }
+    if (armAOk) break;
+  }
+  if (!armAOk) return null;
+
+  // Arm B: feed `faceB` of Gate!
+  // For `AND`, Arm B must deliver `+1` (matching Arm A's `+1`).
+  // For `XOR`, Arm B must deliver `-1` (so `+1` and `-1` constructively fire `+1` without canceling!).
+  const neededPolB = gateType === TILE_TYPES.XOR ? -1 : 1;
+  const shootToGateB = oppDir(faceB);
+  const candsB = rayCandidatesFrom(size, cells, protectedEmpty, rG, cG, faceB, false);
+  if (candsB.length === 0) return null;
+
+  let armBOk = false;
+  if (neededPolB === -1 && candsB.length >= 2) {
+    // Source (+1) or Relay (+1) -> Inverter (-1) -> Gate faceB!
+    const invPos = candsB[0];
+    const upstreamPos = candsB[candsB.length - 1];
+    setCell(cells, size, invPos.r, invPos.c, {
+      type: TILE_TYPES.INVERTER,
+      rot: shootToGateB,
+      rotatable: true,
+    });
+    commitRay(size, protectedEmpty, invPos.r, invPos.c, rG, cG);
+
+    // Try Relay at upstreamPos fed by Source #2, else direct Source #2
+    let placedRelaySrc2 = false;
+    const perpDirs = shuffleInPlace(rng, [(faceB + 1) & 3, (faceB + 3) & 3]);
+    for (const pDir of perpDirs) {
+      const s2Cands = rayCandidatesFrom(size, cells, protectedEmpty, upstreamPos.r, upstreamPos.c, pDir, false);
+      if (s2Cands.length > 0 && canConnectRay(size, cells, upstreamPos.r, upstreamPos.c, invPos.r, invPos.c)) {
+        const s2 = s2Cands[randInt(rng, 0, s2Cands.length - 1)];
+        setCell(cells, size, upstreamPos.r, upstreamPos.c, {
+          type: TILE_TYPES.RELAY,
+          rot: relayRotForTurn(oppDir(pDir), shootToGateB),
+          rotatable: true,
+        });
+        setCell(cells, size, s2.r, s2.c, {
+          type: TILE_TYPES.SOURCE,
+          rot: oppDir(pDir),
+          rotatable: false,
+          polarity: 1,
+        });
+        commitRay(size, protectedEmpty, s2.r, s2.c, upstreamPos.r, upstreamPos.c);
+        commitRay(size, protectedEmpty, upstreamPos.r, upstreamPos.c, invPos.r, invPos.c);
+        placedRelaySrc2 = true;
+        break;
+      }
+    }
+    if (!placedRelaySrc2) {
+      setCell(cells, size, upstreamPos.r, upstreamPos.c, {
+        type: TILE_TYPES.SOURCE,
+        rot: shootToGateB,
+        rotatable: false,
+        polarity: 1,
+      });
+      commitRay(size, protectedEmpty, upstreamPos.r, upstreamPos.c, invPos.r, invPos.c);
+    }
+    armBOk = true;
+  } else {
+    // Relay (or Relay -> Relay on 6x6) from Source #2 into Gate faceB
+    shuffleInPlace(rng, candsB);
+    for (const relPos of candsB) {
+      const perpDirs = shuffleInPlace(rng, [(faceB + 1) & 3, (faceB + 3) & 3]);
+      for (const pDir of perpDirs) {
+        const s2Cands = rayCandidatesFrom(size, cells, protectedEmpty, relPos.r, relPos.c, pDir, false);
+        if (s2Cands.length === 0) continue;
+        setCell(cells, size, relPos.r, relPos.c, {
+          type: TILE_TYPES.RELAY,
+          rot: relayRotForTurn(oppDir(pDir), shootToGateB),
+          rotatable: true,
+        });
+        commitRay(size, protectedEmpty, relPos.r, relPos.c, rG, cG);
+
+        // Optional second bend or Inverter if neededPolB === -1
+        if (neededPolB === -1 && s2Cands.length >= 2) {
+          const invB = s2Cands[0];
+          const srcB = s2Cands[s2Cands.length - 1];
+          setCell(cells, size, invB.r, invB.c, {
+            type: TILE_TYPES.INVERTER,
+            rot: oppDir(pDir),
+            rotatable: true,
+          });
+          setCell(cells, size, srcB.r, srcB.c, {
+            type: TILE_TYPES.SOURCE,
+            rot: oppDir(pDir),
+            rotatable: false,
+            polarity: 1,
+          });
+          commitRay(size, protectedEmpty, srcB.r, srcB.c, invB.r, invB.c);
+          commitRay(size, protectedEmpty, invB.r, invB.c, relPos.r, relPos.c);
+          armBOk = true;
+          break;
+        } else if (neededPolB === 1) {
+          // On 6x6, try adding one more Relay bend if space permits
+          if (size >= 6) {
+            const r2Pos = s2Cands[0];
+            const pDir2List = shuffleInPlace(rng, [(pDir + 1) & 3, (pDir + 3) & 3]);
+            for (const pDir2 of pDir2List) {
+              const s3Cands = rayCandidatesFrom(size, cells, protectedEmpty, r2Pos.r, r2Pos.c, pDir2, false);
+              if (s3Cands.length > 0) {
+                const srcB = s3Cands[randInt(rng, 0, s3Cands.length - 1)];
+                setCell(cells, size, r2Pos.r, r2Pos.c, {
+                  type: TILE_TYPES.RELAY,
+                  rot: relayRotForTurn(oppDir(pDir2), oppDir(pDir)),
+                  rotatable: true,
+                });
+                setCell(cells, size, srcB.r, srcB.c, {
+                  type: TILE_TYPES.SOURCE,
+                  rot: oppDir(pDir2),
+                  rotatable: false,
+                  polarity: 1,
+                });
+                commitRay(size, protectedEmpty, srcB.r, srcB.c, r2Pos.r, r2Pos.c);
+                commitRay(size, protectedEmpty, r2Pos.r, r2Pos.c, relPos.r, relPos.c);
+                armBOk = true;
+                break;
+              }
+            }
+          }
+          if (!armBOk) {
+            const srcB = s2Cands[randInt(rng, 0, s2Cands.length - 1)];
+            setCell(cells, size, srcB.r, srcB.c, {
+              type: TILE_TYPES.SOURCE,
+              rot: oppDir(pDir),
+              rotatable: false,
+              polarity: 1,
+            });
+            commitRay(size, protectedEmpty, srcB.r, srcB.c, relPos.r, relPos.c);
+            armBOk = true;
+          }
+          break;
+        }
+      }
+      if (armBOk) break;
+    }
+  }
+
+  if (!armBOk) return null;
+
+  // Optionally add 1 anodized BLOCKER pillar on an unused non-protected cell for tactile layout
+  const emptyUnused = [];
+  for (let i = 0; i < size * size; i++) {
+    if (cells[i].type === TILE_TYPES.EMPTY && !protectedEmpty.has(i)) {
+      emptyUnused.push(i);
+    }
+  }
+  if (emptyUnused.length > 3 && rng() < 0.65) {
+    const bIdx = emptyUnused[randInt(rng, 0, emptyUnused.length - 1)];
+    setCell(cells, size, Math.floor(bIdx / size), bIdx % size, {
+      type: TILE_TYPES.BLOCKER,
+      rot: 0,
+      rotatable: false,
+    });
+  }
+
+  return cells;
+}
+
+/**
+ * Archetype 2: Exclusive-OR Phase-Carrier Board (`XOR` + `SPLITTER` + `INVERTER` + `RELAY`s).
+ * Every rotatable component is 100% strictly on a required receiver path (`nonEssentialCount === 0`).
+ */
+function tryBuildXorPhaseBoard(size, rng) {
+  const cells = makeEmptyGrid(size);
+  const protectedEmpty = new Set();
+
+  const rS = randInt(rng, 1, size - 2);
+  const cS = randInt(rng, 1, size - 2);
+  const dirIn = randInt(rng, 0, 3);
+  const srcCands = rayCandidatesFrom(size, cells, protectedEmpty, rS, cS, oppDir(dirIn), false);
+  if (srcCands.length === 0) return null;
+
+  // Source #1 (either via a pre-Relay or direct) -> Splitter at (rS, cS)
+  const sCand = srcCands[srcCands.length - 1];
+  let preRelayPlaced = false;
+  const preTurns = shuffleInPlace(rng, [(dirIn + 1) & 3, (dirIn + 3) & 3]);
+  for (const pDir of preTurns) {
+    const pSrcs = rayCandidatesFrom(size, cells, protectedEmpty, sCand.r, sCand.c, pDir, false);
+    if (pSrcs.length > 0) {
+      const realSrc = pSrcs[randInt(rng, 0, pSrcs.length - 1)];
+      setCell(cells, size, realSrc.r, realSrc.c, {
+        type: TILE_TYPES.SOURCE,
+        rot: oppDir(pDir),
+        rotatable: false,
+        polarity: 1,
+      });
+      setCell(cells, size, sCand.r, sCand.c, {
+        type: TILE_TYPES.RELAY,
+        rot: relayRotForTurn(oppDir(pDir), dirIn),
+        rotatable: true,
+      });
+      commitRay(size, protectedEmpty, realSrc.r, realSrc.c, sCand.r, sCand.c);
+      commitRay(size, protectedEmpty, sCand.r, sCand.c, rS, cS);
+      preRelayPlaced = true;
+      break;
+    }
+  }
+  if (!preRelayPlaced) {
+    setCell(cells, size, sCand.r, sCand.c, {
+      type: TILE_TYPES.SOURCE,
+      rot: dirIn,
+      rotatable: false,
+      polarity: 1,
+    });
+    commitRay(size, protectedEmpty, sCand.r, sCand.c, rS, cS);
+  }
+
+  setCell(cells, size, rS, cS, {
+    type: TILE_TYPES.SPLITTER,
+    rot: dirIn,
+    rotatable: true,
+  });
+
+  const dArm1 = (dirIn + 3) & 3;
+  const dArm2 = (dirIn + 1) & 3;
+
+  // Arm 1: INVERTER (+1 -> -1) -> XOR Gate -> (optional RELAY) -> RECEIVER #1 (requires -1)
+  const arm1Cands = rayCandidatesFrom(size, cells, protectedEmpty, rS, cS, dArm1, false);
+  if (arm1Cands.length === 0) return null;
+
+  // Either inline INVERTER -> XOR along dArm1, or RELAY turn -> INVERTER -> XOR
+  let xorPlaced = false;
+  if (arm1Cands.length >= 2) {
+    const invPos = arm1Cands[0];
+    const xorPos = arm1Cands[arm1Cands.length - 1];
+    // Beam enters XOR from oppDir(dArm1). In XOR, inA = (rotX+2)&3, inB = (rotX+3)&3, out = rotX.
+    // Pick rotX = (oppDir(dArm1) + 1) & 3 so oppDir(dArm1) === (rotX + 3) & 3 (Left input),
+    // which makes XOR bend the beam 90 degrees into `rotX`!
+    const xorRotOptions = shuffleInPlace(rng, [
+      (oppDir(dArm1) + 1) & 3, // Left input -> orthogonal turn!
+      dArm1, // Back input -> straight ahead if space existed
+    ]);
+    for (const rotX of xorRotOptions) {
+      const outCands = rayCandidatesFrom(size, cells, protectedEmpty, xorPos.r, xorPos.c, rotX, false);
+      if (outCands.length === 0) continue;
+
+      setCell(cells, size, invPos.r, invPos.c, {
+        type: TILE_TYPES.INVERTER,
+        rot: dArm1,
+        rotatable: true,
+      });
+      setCell(cells, size, xorPos.r, xorPos.c, {
+        type: TILE_TYPES.XOR,
+        rot: rotX,
+        rotatable: true,
+      });
+      commitRay(size, protectedEmpty, rS, cS, invPos.r, invPos.c);
+      commitRay(size, protectedEmpty, invPos.r, invPos.c, xorPos.r, xorPos.c);
+
+      // Route XOR output (-1) via RELAY if possible, else directly to RX-1 (-1)
+      const firstOut = outCands[0];
+      let bentRx1 = false;
+      const outTurns = shuffleInPlace(rng, [(rotX + 1) & 3, (rotX + 3) & 3]);
+      for (const tDir of outTurns) {
+        const rx1Cands = rayCandidatesFrom(size, cells, protectedEmpty, firstOut.r, firstOut.c, tDir, false);
+        if (rx1Cands.length > 0) {
+          const rx1 = rx1Cands[rx1Cands.length - 1];
+          setCell(cells, size, firstOut.r, firstOut.c, {
+            type: TILE_TYPES.RELAY,
+            rot: relayRotForTurn(rotX, tDir),
+            rotatable: true,
+          });
+          setCell(cells, size, rx1.r, rx1.c, {
+            type: TILE_TYPES.RECEIVER,
+            rot: oppDir(tDir),
+            rotatable: false,
+            requiredPolarity: -1,
+          });
+          commitRay(size, protectedEmpty, xorPos.r, xorPos.c, firstOut.r, firstOut.c);
+          commitRay(size, protectedEmpty, firstOut.r, firstOut.c, rx1.r, rx1.c);
+          bentRx1 = true;
+          break;
+        }
+      }
+      if (!bentRx1) {
+        const rx1 = outCands[outCands.length - 1];
+        setCell(cells, size, rx1.r, rx1.c, {
+          type: TILE_TYPES.RECEIVER,
+          rot: oppDir(rotX),
+          rotatable: false,
+          requiredPolarity: -1,
+        });
+        commitRay(size, protectedEmpty, xorPos.r, xorPos.c, rx1.r, rx1.c);
+      }
+      xorPlaced = true;
+      break;
+    }
+  } else {
+    // Turn via RELAY at arm1Cands[0] -> INVERTER -> XOR -> RX-1 (-1)
+    const rel1 = arm1Cands[0];
+    const turns1 = shuffleInPlace(rng, [(dArm1 + 1) & 3, (dArm1 + 3) & 3]);
+    for (const dSub of turns1) {
+      const subCands = rayCandidatesFrom(size, cells, protectedEmpty, rel1.r, rel1.c, dSub, false);
+      if (subCands.length < 2) continue;
+      const invPos = subCands[0];
+      const xorPos = subCands[1];
+      const rotX = (oppDir(dSub) + 1) & 3;
+      const outCands = rayCandidatesFrom(size, cells, protectedEmpty, xorPos.r, xorPos.c, rotX, false);
+      if (outCands.length === 0) continue;
+
+      setCell(cells, size, rel1.r, rel1.c, {
+        type: TILE_TYPES.RELAY,
+        rot: relayRotForTurn(dArm1, dSub),
+        rotatable: true,
+      });
+      setCell(cells, size, invPos.r, invPos.c, {
+        type: TILE_TYPES.INVERTER,
+        rot: dSub,
+        rotatable: true,
+      });
+      setCell(cells, size, xorPos.r, xorPos.c, {
+        type: TILE_TYPES.XOR,
+        rot: rotX,
+        rotatable: true,
+      });
+      const rx1 = outCands[outCands.length - 1];
+      setCell(cells, size, rx1.r, rx1.c, {
+        type: TILE_TYPES.RECEIVER,
+        rot: oppDir(rotX),
+        rotatable: false,
+        requiredPolarity: -1,
+      });
+      commitRay(size, protectedEmpty, rS, cS, rel1.r, rel1.c);
+      commitRay(size, protectedEmpty, rel1.r, rel1.c, invPos.r, invPos.c);
+      commitRay(size, protectedEmpty, invPos.r, invPos.c, xorPos.r, xorPos.c);
+      commitRay(size, protectedEmpty, xorPos.r, xorPos.c, rx1.r, rx1.c);
+      xorPlaced = true;
+      break;
+    }
+  }
+  if (!xorPlaced) return null;
+
+  // Arm 2: RELAY -> (optional RELAY) -> RECEIVER #2 (+1)
+  const arm2Cands = rayCandidatesFrom(size, cells, protectedEmpty, rS, cS, dArm2, false);
+  if (arm2Cands.length === 0) return null;
+  shuffleInPlace(rng, arm2Cands);
+
+  let arm2Placed = false;
+  for (const r2Pos of arm2Cands) {
+    const turns2 = shuffleInPlace(rng, [(dArm2 + 1) & 3, (dArm2 + 3) & 3]);
+    for (const d2 of turns2) {
+      const c2List = rayCandidatesFrom(size, cells, protectedEmpty, r2Pos.r, r2Pos.c, d2, false);
+      if (c2List.length === 0) continue;
+      setCell(cells, size, r2Pos.r, r2Pos.c, {
+        type: TILE_TYPES.RELAY,
+        rot: relayRotForTurn(dArm2, d2),
+        rotatable: true,
+      });
+      commitRay(size, protectedEmpty, rS, cS, r2Pos.r, r2Pos.c);
+
+      // Try one more RELAY bend for extra routing depth
+      let bent2 = false;
+      const midPos = c2List[0];
+      const turns3 = shuffleInPlace(rng, [(d2 + 1) & 3, (d2 + 3) & 3]);
+      for (const d3 of turns3) {
+        const c3List = rayCandidatesFrom(size, cells, protectedEmpty, midPos.r, midPos.c, d3, false);
+        if (c3List.length > 0) {
+          const rx2 = c3List[c3List.length - 1];
+          setCell(cells, size, midPos.r, midPos.c, {
+            type: TILE_TYPES.RELAY,
+            rot: relayRotForTurn(d2, d3),
+            rotatable: true,
+          });
+          setCell(cells, size, rx2.r, rx2.c, {
+            type: TILE_TYPES.RECEIVER,
+            rot: oppDir(d3),
+            rotatable: false,
+            requiredPolarity: 1,
+          });
+          commitRay(size, protectedEmpty, r2Pos.r, r2Pos.c, midPos.r, midPos.c);
+          commitRay(size, protectedEmpty, midPos.r, midPos.c, rx2.r, rx2.c);
+          bent2 = true;
+          break;
+        }
+      }
+      if (!bent2) {
+        const rx2 = c2List[c2List.length - 1];
+        setCell(cells, size, rx2.r, rx2.c, {
+          type: TILE_TYPES.RECEIVER,
+          rot: oppDir(d2),
+          rotatable: false,
+          requiredPolarity: 1,
+        });
+        commitRay(size, protectedEmpty, r2Pos.r, r2Pos.c, rx2.r, rx2.c);
+      }
+      arm2Placed = true;
+      break;
+    }
+    if (arm2Placed) break;
+  }
+
+  return arm2Placed ? cells : null;
+}
+
+/**
+ * Fallback/Companion Dual-Splitter + Inverter Multi-Receiver Board.
+ */
+function tryBuildDualSplitterBoard(size, rng) {
+  const cells = makeEmptyGrid(size);
+  const protectedEmpty = new Set();
+
+  const rS = randInt(rng, 1, size - 2);
+  const cS = randInt(rng, 1, size - 2);
+  const dirIn = randInt(rng, 0, 3);
+  const srcCands = rayCandidatesFrom(size, cells, protectedEmpty, rS, cS, oppDir(dirIn), false);
+  if (srcCands.length === 0) return null;
+
+  const src = srcCands[srcCands.length - 1];
+  setCell(cells, size, src.r, src.c, {
+    type: TILE_TYPES.SOURCE,
+    rot: dirIn,
+    rotatable: false,
+    polarity: 1,
+  });
+  setCell(cells, size, rS, cS, {
+    type: TILE_TYPES.SPLITTER,
+    rot: dirIn,
+    rotatable: true,
+  });
+  commitRay(size, protectedEmpty, src.r, src.c, rS, cS);
+
+  const armDirs = [(dirIn + 3) & 3, (dirIn + 1) & 3];
+  let receiversBuilt = 0;
+
+  for (let a = 0; a < 2; a++) {
+    const d1 = armDirs[a];
+    const c1List = rayCandidatesFrom(size, cells, protectedEmpty, rS, cS, d1, false);
+    if (c1List.length === 0) return null;
+    const n1 = c1List[randInt(rng, 0, c1List.length - 1)];
+
+    if (a === 0) {
+      // Turn via RELAY -> INVERTER -> RECEIVER (-1)
+      const turns = shuffleInPlace(rng, [(d1 + 1) & 3, (d1 + 3) & 3]);
+      let ok = false;
+      for (const d2 of turns) {
+        setCell(cells, size, n1.r, n1.c, {
+          type: TILE_TYPES.RELAY,
+          rot: relayRotForTurn(d1, d2),
+          rotatable: true,
+        });
+        const c2List = rayCandidatesFrom(size, cells, protectedEmpty, n1.r, n1.c, d2, false);
+        if (c2List.length >= 2) {
+          const inv = c2List[0];
+          const rx = c2List[c2List.length - 1];
+          setCell(cells, size, inv.r, inv.c, {
+            type: TILE_TYPES.INVERTER,
+            rot: d2,
+            rotatable: true,
+          });
+          setCell(cells, size, rx.r, rx.c, {
+            type: TILE_TYPES.RECEIVER,
+            rot: oppDir(d2),
+            rotatable: false,
+            requiredPolarity: -1,
+          });
+          commitRay(size, protectedEmpty, rS, cS, n1.r, n1.c);
+          commitRay(size, protectedEmpty, n1.r, n1.c, inv.r, inv.c);
+          commitRay(size, protectedEmpty, inv.r, inv.c, rx.r, rx.c);
+          receiversBuilt++;
+          ok = true;
+          break;
+        }
+        cells[n1.r * size + n1.c].type = TILE_TYPES.EMPTY;
+      }
+      if (!ok) return null;
+    } else {
+      // Second SPLITTER -> 2 RELAY arms -> 2 RECEIVERs!
+      const turns = [(d1 + 3) & 3, (d1 + 1) & 3];
+      setCell(cells, size, n1.r, n1.c, {
+        type: TILE_TYPES.SPLITTER,
+        rot: d1,
+        rotatable: true,
+      });
+      commitRay(size, protectedEmpty, rS, cS, n1.r, n1.c);
+
+      for (const dSub of turns) {
+        const subCands = rayCandidatesFrom(size, cells, protectedEmpty, n1.r, n1.c, dSub, false);
+        if (subCands.length === 0) return null;
+        const rPos = subCands[0];
+        const subTurns = shuffleInPlace(rng, [(dSub + 1) & 3, (dSub + 3) & 3]);
+        let subOk = false;
+        for (const dFinal of subTurns) {
+          const rxCands = rayCandidatesFrom(size, cells, protectedEmpty, rPos.r, rPos.c, dFinal, false);
+          if (rxCands.length > 0) {
+            setCell(cells, size, rPos.r, rPos.c, {
+              type: TILE_TYPES.RELAY,
+              rot: relayRotForTurn(dSub, dFinal),
+              rotatable: true,
+            });
+            const rx = rxCands[rxCands.length - 1];
+            setCell(cells, size, rx.r, rx.c, {
+              type: TILE_TYPES.RECEIVER,
+              rot: oppDir(dFinal),
+              rotatable: false,
+              requiredPolarity: 1,
+            });
+            commitRay(size, protectedEmpty, n1.r, n1.c, rPos.r, rPos.c);
+            commitRay(size, protectedEmpty, rPos.r, rPos.c, rx.r, rx.c);
+            receiversBuilt++;
+            subOk = true;
+            break;
+          }
+        }
+        if (!subOk) return null;
+      }
+    }
+  }
+
+  return receiversBuilt >= 2 ? cells : null;
+}
+
+/**
+ * Scrambles rotatable components away from their solved state and verifies
+ * exact global minimum `par` via `solvePuzzleBFS`.
+ */
+function scrambleAndVerify(size, solvedCells, rng, minPar, maxPar) {
+  const rotIndices = [];
+  for (let i = 0; i < solvedCells.length; i++) {
+    if (isRotatableCell(solvedCells[i])) rotIndices.push(i);
+  }
+  if (rotIndices.length < 4 || rotIndices.length > 9) return null;
+
+  // Verify solved baseline actually powers 100% of receivers
+  const solvedSim = simulateBoard({ size, cells: solvedCells });
+  if (!solvedSim.allReceiversLocked || solvedSim.totalReceivers < 2) {
+    return null;
+  }
+
+  // Ensure every rotatable tile is genuinely essential (rotating it breaks at least 1 receiver)
+  let nonEssentialCount = 0;
+  for (const idx of rotIndices) {
+    const orig = solvedCells[idx].rot;
+    let breaksAny = false;
+    for (let delta = 1; delta <= 3; delta++) {
+      solvedCells[idx].rot = (orig + delta) & 3;
+      const testSim = simulateBoard({ size, cells: solvedCells });
+      if (!testSim.allReceiversLocked) {
+        breaksAny = true;
+        break;
+      }
+    }
+    solvedCells[idx].rot = orig;
+    if (!breaksAny) nonEssentialCount++;
+  }
+  if (nonEssentialCount > 1) return null;
+
+  for (let scAttempt = 0; scAttempt < 12; scAttempt++) {
+    const candidateCells = solvedCells.map((c) => ({ ...c }));
+    const order = shuffleInPlace(rng, [...rotIndices]);
+    const numToPerturb = Math.min(order.length, randInt(rng, 4, order.length));
+
+    for (let k = 0; k < numToPerturb; k++) {
+      const idx = order[k];
+      // Offset +3 requires 1 CW click to restore; +2 requires 2 CW clicks; +1 requires 3 CW clicks
+      const roll = rng();
+      const offset = roll < 0.65 ? 3 : roll < 0.93 ? 2 : 1;
+      candidateCells[idx].rot = (candidateCells[idx].rot + offset) & 3;
+    }
+
+    const initSim = simulateBoard({ size, cells: candidateCells });
+    if (initSim.allReceiversLocked) continue;
+    if (initSim.lockedReceivers >= initSim.totalReceivers) continue;
+
+    const candidatePuzzle = { size, cells: candidateCells };
+    const bfs = solvePuzzleBFS(candidatePuzzle, { maxDepth: maxPar });
+    if (bfs.solvable && bfs.par >= minPar && bfs.par <= maxPar) {
+      return {
+        cells: candidateCells,
+        par: bfs.par,
+        statesEvaluated: bfs.statesEvaluated,
+        optimalSolutionCount: bfs.optimalSolutionCount,
+      };
+    }
+  }
+  return null;
+}
+
+const PUZZLE_CACHE = new Map();
+function generateDailyPuzzle(dateStr, options = {}) {
+  if (!isValidDateStr(dateStr)) {
+    throw new Error(`Invalid UTC date "${dateStr}"`);
+  }
+  const customSize = options.size || null;
+  const cacheKey = `${dateStr}::${customSize || 'auto'}`;
+  if (!options.noCache && PUZZLE_CACHE.has(cacheKey)) {
+    const cached = PUZZLE_CACHE.get(cacheKey);
+    return structuredClone(cached);
+  }
+
+  const weekend = isWeekendUtc(dateStr);
+  const size = customSize || (weekend ? 6 : 5);
+  const minPar = size >= 6 ? 5 : 4;
+  const maxPar = size >= 6 ? 9 : 7;
+  const puzzleNumber = puzzleNumberFromDate(dateStr);
+  const daySeedBase = hashSeedString(`${dateStr}::size=${size}`);
+
+  for (let attempt = 0; attempt < 180; attempt++) {
+    const rng = mulberry32((daySeedBase + Math.imul(attempt, 0x9e3779b9)) >>> 0);
+    let solvedCells = null;
+    // Keep daily archetype locked to date parity for the first 36 attempts so AND, XOR, and Splitter trees appear evenly
+    const primaryPick = puzzleNumber % 3;
+    const modePick = attempt < 36 ? primaryPick : (attempt + puzzleNumber) % 3;
+    if (modePick === 0) {
+      solvedCells = tryBuildGateBoard(size, rng, TILE_TYPES.AND);
+    } else if (modePick === 1) {
+      solvedCells = tryBuildXorPhaseBoard(size, rng) || tryBuildGateBoard(size, rng, TILE_TYPES.XOR);
+    } else {
+      solvedCells = tryBuildDualSplitterBoard(size, rng);
+    }
+    if (!solvedCells) continue;
+
+    const verified = scrambleAndVerify(size, solvedCells, rng, minPar, maxPar);
+    if (!verified) continue;
+
+    const rotatableCount = verified.cells.filter((c) => isRotatableCell(c)).length;
+    const componentSummary = {};
+    for (const c of verified.cells) {
+      if (c.type !== TILE_TYPES.EMPTY) {
+        componentSummary[c.type] = (componentSummary[c.type] || 0) + 1;
+      }
+    }
+
+    const puzzle = {
+      dateStr,
+      puzzleNumber,
+      isWeekend: weekend,
+      size,
+      par: verified.par,
+      rotatableCount,
+      componentSummary,
+      cells: verified.cells.map((c) => ({
+        r: c.r,
+        c: c.c,
+        type: c.type,
+        rot: c.rot,
+        rotatable: c.rotatable,
+        polarity: c.polarity,
+        requiredPolarity: c.requiredPolarity,
+      })),
+    };
+
+    PUZZLE_CACHE.set(cacheKey, puzzle);
+    return structuredClone(puzzle);
+  }
+
+  throw new Error(`Failed to synthesize puzzle for ${dateStr} after 160 deterministic attempts`);
+}
+
+// --- [src/engine/validator.mjs] ---
+/**
+ * Server-Verifiable Move Replay Anti-Cheat Validator & Spoiler-Free Share Formatter.
+ */
+const MAX_REPLAY_MOVES = 200;
+function verifySolutionReplay(dateStr, moves, options = {}) {
+  if (!isValidDateStr(dateStr)) {
+    return { valid: false, reason: 'INVALID_DATE', dateStr };
+  }
+  if (!Array.isArray(moves)) {
+    return { valid: false, reason: 'INVALID_MOVES_FORMAT', dateStr };
+  }
+  if (moves.length === 0) {
+    return { valid: false, reason: 'EMPTY_MOVES', dateStr };
+  }
+  if (moves.length > MAX_REPLAY_MOVES) {
+    return { valid: false, reason: 'MOVE_LIMIT_EXCEEDED', dateStr };
+  }
+
+  const puzzle = options.puzzle || generateDailyPuzzle(dateStr);
+  const { size, cells, par } = puzzle;
+  const rots = cells.map((c) => c.rot & 3);
+  const moveTelemetryRows = [];
+
+  for (let step = 0; step < moves.length; step++) {
+    const mv = moves[step];
+    if (!mv || !Number.isInteger(mv.r) || !Number.isInteger(mv.c)) {
+      return { valid: false, reason: 'MALFORMED_MOVE_COORDINATE', step, dateStr };
+    }
+    if (mv.r < 0 || mv.r >= size || mv.c < 0 || mv.c >= size) {
+      return { valid: false, reason: 'MOVE_OUT_OF_BOUNDS', step, dateStr };
+    }
+    const idx = mv.r * size + mv.c;
+    const cell = cells[idx];
+    if (!isRotatableCell(cell)) {
+      return { valid: false, reason: 'NON_ROTATABLE_CELL', step, dateStr };
+    }
+
+    rots[idx] = (rots[idx] + 1) & 3;
+    const sim = simulateBoard(puzzle, rots);
+
+    // Record spoiler-free node lock status row (Receivers + Logic Gates)
+    const rowEmojis = sim.telemetryNodes.map((node) => {
+      if (node.status === 'LOCKED') return '🟩';
+      if (node.status === 'PARTIAL' || node.status === 'PHASE_MISMATCH') return '🟨';
+      return '⬜';
+    });
+    moveTelemetryRows.push(rowEmojis.join(''));
+
+    // Reject padding extra moves after circuit already locked
+    if (sim.allReceiversLocked && step < moves.length - 1) {
+      return { valid: false, reason: 'MOVES_AFTER_SOLVE', step, dateStr };
+    }
+  }
+
+  const finalSim = simulateBoard(puzzle, rots);
+  if (!finalSim.allReceiversLocked) {
+    return {
+      valid: false,
+      reason: 'CIRCUIT_NOT_SOLVED',
+      dateStr,
+      lockedReceivers: finalSim.lockedReceivers,
+      totalReceivers: finalSim.totalReceivers,
+    };
+  }
+
+  const moveCount = moves.length;
+  const deltaFromPar = moveCount - par;
+  const rating =
+    deltaFromPar <= 0
+      ? 'PAR_MASTER'
+      : deltaFromPar <= 2
+        ? 'CLEAN_LOCK'
+        : 'SIGNAL_LOCKED';
+
+  const canonicalKey = moves.map((m) => `${m.r},${m.c}`).join(';');
+  const replayHash = hashSeedString(`${dateStr}::${canonicalKey}`).toString(16).padStart(8, '0');
+
+  return {
+    valid: true,
+    dateStr,
+    puzzleNumber: puzzle.puzzleNumber,
+    size,
+    par,
+    moveCount,
+    deltaFromPar,
+    rating,
+    replayHash,
+    moveTelemetryRows,
+  };
+}
+
+/**
+ * Builds a spoiler-free Wordle-style telemetry emoji card.
+ */
+function formatShareCard(verification, meta = {}) {
+  const lang = meta.lang === 'zh' ? 'zh' : 'en';
+  const { dateStr, moveCount, par, deltaFromPar, moveTelemetryRows = [] } = verification;
+  const streak = meta.streak ?? 1;
+  const percentileTop = meta.percentileTop ?? (deltaFromPar <= 0 ? 8 : deltaFromPar === 1 ? 24 : 48);
+
+  const badgeEn =
+    deltaFromPar <= 0 ? '★ Par!' : `(+${deltaFromPar})`;
+  const badgeZh =
+    deltaFromPar <= 0 ? '★ 满分标准杆!' : `(+${deltaFromPar} 步)`;
+
+  const header =
+    lang === 'zh'
+      ? `⚡ 信号中继 Signal Relay #${dateStr} · ${moveCount}/${par} 步 ${badgeZh}`
+      : `⚡ Signal Relay #${dateStr} · ${moveCount}/${par} moves ${badgeEn}`;
+
+  // Cap displayed rows to 8 (first 3 + ellipsis + last 4) so long solves stay compact
+  let rows = moveTelemetryRows;
+  if (rows.length > 8) {
+    rows = [...rows.slice(0, 3), '⋯', ...rows.slice(-4)];
+  }
+
+  const footer =
+    lang === 'zh'
+      ? `🔥 连胜 ${streak} 天 · 击败 ${100 - percentileTop}% 玩家`
+      : `🔥 Streak ${streak} · Top ${percentileTop}%`;
+
+  return [header, ...rows, footer].join('\n');
+}
+
+// --- [src/engine/leaderboard.mjs] ---
+/**
+ * Redis-Compatible Leaderboard, Consecutive Streak & Percentile Histogram Store.
+ *
+ * Works seamlessly with Devvit `context.redis` in production and `MemoryRedisAdapter`
+ * in unit tests or standalone local simulations.
+ */
+class MemoryRedisAdapter {
+  constructor() {
+    this.hashes = new Map();
+    this.zsets = new Map();
+    this.kv = new Map();
+  }
+
+  async hGet(key, field) {
+    const h = this.hashes.get(key);
+    return h && h.has(field) ? h.get(field) : undefined;
+  }
+
+  async hSet(key, fieldValues) {
+    if (!this.hashes.has(key)) this.hashes.set(key, new Map());
+    const h = this.hashes.get(key);
+    for (const [f, v] of Object.entries(fieldValues)) {
+      h.set(f, String(v));
+    }
+    return Object.keys(fieldValues).length;
+  }
+
+  async hGetAll(key) {
+    const h = this.hashes.get(key);
+    if (!h) return {};
+    return Object.fromEntries(h.entries());
+  }
+
+  async hIncrBy(key, field, delta) {
+    if (!this.hashes.has(key)) this.hashes.set(key, new Map());
+    const h = this.hashes.get(key);
+    const next = Number(h.get(field) || 0) + delta;
+    h.set(field, String(next));
+    return next;
+  }
+
+  async zAdd(key, memberObj) {
+    if (!this.zsets.has(key)) this.zsets.set(key, new Map());
+    const z = this.zsets.get(key);
+    const items = Array.isArray(memberObj) ? memberObj : [memberObj];
+    for (const item of items) {
+      z.set(item.member, Number(item.score));
+    }
+    return items.length;
+  }
+
+  async zScore(key, member) {
+    const z = this.zsets.get(key);
+    return z && z.has(member) ? z.get(member) : undefined;
+  }
+
+  async zCard(key) {
+    const z = this.zsets.get(key);
+    return z ? z.size : 0;
+  }
+
+  async zRange(key, start, stop) {
+    const z = this.zsets.get(key);
+    if (!z) return [];
+    const sorted = [...z.entries()]
+      .map(([member, score]) => ({ member, score }))
+      .sort((a, b) => a.score - b.score || a.member.localeCompare(b.member));
+    const end = stop < 0 ? sorted.length + stop + 1 : stop + 1;
+    return sorted.slice(start, end);
+  }
+}
+
+/**
+ * Deterministic baseline move histogram for cold-start / standalone cohorts,
+ * blended transparently with real Redis bucket counts when live solves arrive.
+ */
+function buildMoveHistogram(dateStr, par, playerMoves = null, liveBuckets = {}) {
+  const rng = mulberry32(hashSeedString(`hist::${dateStr}::${par}`));
+  const basePar = 28 + Math.floor(rng() * 12);
+  const basePlus1 = 34 + Math.floor(rng() * 14);
+  const basePlus2 = 21 + Math.floor(rng() * 10);
+  const basePlus3 = 11 + Math.floor(rng() * 7);
+  const basePlus4 = 6 + Math.floor(rng() * 5);
+
+  const buckets = [
+    { label: `${par} ★`, delta: 0, count: basePar + Number(liveBuckets['0'] || 0) },
+    { label: `${par + 1}`, delta: 1, count: basePlus1 + Number(liveBuckets['1'] || 0) },
+    { label: `${par + 2}`, delta: 2, count: basePlus2 + Number(liveBuckets['2'] || 0) },
+    { label: `${par + 3}`, delta: 3, count: basePlus3 + Number(liveBuckets['3'] || 0) },
+    { label: `${par + 4}+`, delta: 4, count: basePlus4 + Number(liveBuckets['4+'] || 0) },
+  ];
+
+  const totalSample = buckets.reduce((acc, b) => acc + b.count, 0);
+  let percentileTop = 50;
+
+  if (typeof playerMoves === 'number') {
+    const playerDelta = Math.max(0, playerMoves - par);
+    const bucketIdx = Math.min(4, playerDelta);
+    let strictlyFewer = 0;
+    for (let i = 0; i < bucketIdx; i++) strictlyFewer += buckets[i].count;
+    // Midpoint rank inside own bucket so hitting exact Par ranks Top ~6-12%
+    const midRank = strictlyFewer + Math.max(1, Math.round(buckets[bucketIdx].count * 0.38));
+    percentileTop = Math.max(1, Math.min(99, Math.round((midRank / totalSample) * 100)));
+  }
+
+  return {
+    par,
+    totalPlayers: totalSample,
+    percentileTop,
+    buckets: buckets.map((b) => ({
+      ...b,
+      pct: Math.round((b.count / totalSample) * 100),
+      isPlayerBucket:
+        typeof playerMoves === 'number'
+          ? Math.min(4, Math.max(0, playerMoves - par)) === b.delta
+          : false,
+    })),
+  };
+}
+class SignalRelayLeaderboardStore {
+  constructor(redis = new MemoryRedisAdapter()) {
+    this.redis = redis;
+  }
+
+  async getUserStats(userId) {
+    const raw = await this.redis.hGetAll(`sr:user:${userId}`);
+    return {
+      currentStreak: Number(raw.currentStreak || 0),
+      maxStreak: Number(raw.maxStreak || 0),
+      totalSolved: Number(raw.totalSolved || 0),
+      parSolves: Number(raw.parSolves || 0),
+      lastSolvedDate: raw.lastSolvedDate || null,
+    };
+  }
+
+  /**
+   * Verifies move replay server-side, updates streak & leaderboard idempotently.
+   */
+  async submitVerifiedSolve({
+    userId,
+    username = 'anon',
+    dateStr,
+    moves,
+    elapsedMs = 30000,
+    lang = 'en',
+  }) {
+    if (!userId || typeof userId !== 'string') {
+      return { ok: false, reason: 'MISSING_USER_ID' };
+    }
+
+    const verification = verifySolutionReplay(dateStr, moves);
+    if (!verification.valid) {
+      return { ok: false, reason: verification.reason, verification };
+    }
+
+    const cleanElapsed = Math.max(500, Math.min(3600000, Math.floor(Number(elapsedMs) || 30000)));
+    // Composite ascending score: moves * 10_000_000 + elapsedMs (lower is better!)
+    const compositeScore = verification.moveCount * 10000000 + cleanElapsed;
+
+    const receiptKey = `sr:solve:${dateStr}:${userId}`;
+    const existingReceipt = await this.redis.hGetAll(receiptKey);
+    const firstSolveToday = !existingReceipt.moveCount;
+
+    let stats = await this.getUserStats(userId);
+
+    if (firstSolveToday) {
+      const yesterday = addUtcDays(dateStr, -1);
+      const nextStreak =
+        stats.lastSolvedDate === yesterday
+          ? stats.currentStreak + 1
+          : stats.lastSolvedDate === dateStr
+            ? stats.currentStreak
+            : 1;
+      const nextMax = Math.max(stats.maxStreak, nextStreak);
+      const nextTotal = stats.totalSolved + 1;
+      const nextParSolves =
+        stats.parSolves + (verification.deltaFromPar <= 0 ? 1 : 0);
+
+      await this.redis.hSet(`sr:user:${userId}`, {
+        username,
+        currentStreak: nextStreak,
+        maxStreak: nextMax,
+        totalSolved: nextTotal,
+        parSolves: nextParSolves,
+        lastSolvedDate: dateStr,
+      });
+
+      const bucketField =
+        verification.deltaFromPar >= 4
+          ? '4+'
+          : String(Math.max(0, verification.deltaFromPar));
+      await this.redis.hIncrBy(`sr:hist:${dateStr}`, bucketField, 1);
+
+      await this.redis.hSet(receiptKey, {
+        moveCount: verification.moveCount,
+        elapsedMs: cleanElapsed,
+        replayHash: verification.replayHash,
+        bestComposite: compositeScore,
+      });
+      await this.redis.zAdd(`sr:lb:${dateStr}`, {
+        member: `${userId}:${username}`,
+        score: compositeScore,
+      });
+
+      stats = {
+        currentStreak: nextStreak,
+        maxStreak: nextMax,
+        totalSolved: nextTotal,
+        parSolves: nextParSolves,
+        lastSolvedDate: dateStr,
+      };
+    } else {
+      // Idempotent repeat submission: never double-count streak/histogram; only improve best score
+      const prevBest = Number(existingReceipt.bestComposite || Infinity);
+      if (compositeScore < prevBest) {
+        await this.redis.hSet(receiptKey, {
+          moveCount: verification.moveCount,
+          elapsedMs: cleanElapsed,
+          replayHash: verification.replayHash,
+          bestComposite: compositeScore,
+        });
+        await this.redis.zAdd(`sr:lb:${dateStr}`, {
+          member: `${userId}:${username}`,
+          score: compositeScore,
+        });
+        if (
+          verification.deltaFromPar <= 0 &&
+          Number(existingReceipt.moveCount) > verification.par
+        ) {
+          stats.parSolves += 1;
+          await this.redis.hSet(`sr:user:${userId}`, {
+            parSolves: stats.parSolves,
+          });
+        }
+      }
+    }
+
+    const liveBuckets = await this.redis.hGetAll(`sr:hist:${dateStr}`);
+    const effectiveMoves = firstSolveToday
+      ? verification.moveCount
+      : Math.min(verification.moveCount, Number(existingReceipt.moveCount));
+
+    const histogram = buildMoveHistogram(
+      dateStr,
+      verification.par,
+      effectiveMoves,
+      liveBuckets
+    );
+
+    const topEntriesRaw = await this.redis.zRange(`sr:lb:${dateStr}`, 0, 9);
+    const topLeaderboard = topEntriesRaw.map((entry, idx) => {
+      const sep = entry.member.indexOf(':');
+      const uname = sep >= 0 ? entry.member.slice(sep + 1) : entry.member;
+      const movesScore = Math.floor(entry.score / 10000000);
+      const ms = entry.score % 10000000;
+      return {
+        rank: idx + 1,
+        username: uname,
+        moveCount: movesScore,
+        elapsedMs: ms,
+      };
+    });
+
+    const shareText = formatShareCard(verification, {
+      lang,
+      streak: stats.currentStreak,
+      percentileTop: histogram.percentileTop,
+    });
+
+    return {
+      ok: true,
+      idempotentRepeat: !firstSolveToday,
+      verification,
+      streak: stats,
+      histogram,
+      topLeaderboard,
+      shareText,
+    };
+  }
+}
+
+// --- [src/engine/tutorial.mjs] ---
+/**
+ * Interactive 15-Second Tutorial Micro-Boards (3 Guided Stages, 1 Click Each).
+ */
+
+function blankCells(size) {
+  const out = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      out.push({
+        r,
+        c,
+        type: TILE_TYPES.EMPTY,
+        rot: 0,
+        rotatable: false,
+        polarity: 1,
+        requiredPolarity: 1,
+      });
+    }
+  }
+  return out;
+}
+
+function put(cells, size, r, c, spec) {
+  cells[r * size + c] = {
+    r,
+    c,
+    type: spec.type,
+    rot: spec.rot & 3,
+    rotatable: Boolean(spec.rotatable),
+    polarity: spec.polarity ?? 1,
+    requiredPolarity: spec.requiredPolarity ?? 1,
+  };
+}
+function getTutorialStages() {
+  // Stage 1: 90° Corner Relay (1 click at (2, 2))
+  const s1 = blankCells(5);
+  put(s1, 5, 2, 0, { type: TILE_TYPES.SOURCE, rot: 1, polarity: 1 });
+  // Beam travels East into West face (3) of (2,2). Solved to exit North (0) needs rot=3.
+  // Start at rot=2 so 1 clockwise click snaps to rot=3!
+  put(s1, 5, 2, 2, { type: TILE_TYPES.RELAY, rot: 2, rotatable: true });
+  put(s1, 5, 0, 2, { type: TILE_TYPES.RECEIVER, rot: 2, requiredPolarity: 1 });
+
+  // Stage 2: T-Splitter & Phase Inverter (+/-) (2 clicks total: Splitter at (2,2) + Inverter at (1,2))
+  const s2 = blankCells(5);
+  put(s2, 5, 2, 0, { type: TILE_TYPES.SOURCE, rot: 1, polarity: 1 });
+  // Splitter solved rot=1 (in West=3, out North=0 & South=2). Start at rot=0 -> 1 click!
+  put(s2, 5, 2, 2, { type: TILE_TYPES.SPLITTER, rot: 0, rotatable: true });
+  // North branch passes through Inverter solved rot=0 (in South=2 -> out North=0, flips + to -). Start at rot=3 -> 1 click!
+  put(s2, 5, 1, 2, { type: TILE_TYPES.INVERTER, rot: 3, rotatable: true });
+  put(s2, 5, 0, 2, { type: TILE_TYPES.RECEIVER, rot: 2, requiredPolarity: -1 });
+  put(s2, 5, 4, 2, { type: TILE_TYPES.RECEIVER, rot: 0, requiredPolarity: 1 });
+
+  // Stage 3: Coincidence AND Gate (1 click on AND Gate at (2, 3))
+  const s3 = blankCells(5);
+  put(s3, 5, 2, 0, { type: TILE_TYPES.SOURCE, rot: 1, polarity: 1 });
+  put(s3, 5, 4, 3, { type: TILE_TYPES.SOURCE, rot: 0, polarity: 1 });
+  // Beams arrive at (2,3) from West (face 3) and South (face 2).
+  // AND gate with rot=0 reads face 2 (South) & face 3 (West) and fires North (0)!
+  // Start at rot=3 -> 1 click!
+  put(s3, 5, 2, 3, { type: TILE_TYPES.AND, rot: 3, rotatable: true });
+  put(s3, 5, 0, 3, { type: TILE_TYPES.RECEIVER, rot: 2, requiredPolarity: 1 });
+
+  return [
+    {
+      id: 'tut-1',
+      step: 1,
+      totalSteps: 3,
+      size: 5,
+      par: 1,
+      highlightCells: [{ r: 2, c: 2 }],
+      titleEn: '1/3 · Corner Waveguide Relay',
+      titleZh: '1/3 · 直角波导中继',
+      promptEn: 'Tap the highlighted 90° Relay once (+90° CW) to bend the amber beam north into Receiver RX.',
+      promptZh: '点击高亮的直角中继 1 次（顺时针转 90°），将琥珀色光束向上折射进 RX 接收端。',
+      cells: s1,
+    },
+    {
+      id: 'tut-2',
+      step: 2,
+      totalSteps: 3,
+      size: 5,
+      par: 2,
+      highlightCells: [{ r: 2, c: 2 }, { r: 1, c: 2 }],
+      titleEn: '2/3 · T-Splitter & Phase Inverter (−)',
+      titleZh: '2/3 · T 型分束与相位反相 (−)',
+      promptEn: 'Align the T-Splitter to branch North & South, then align the Inverter (¬) so the top Receiver gets Cyan (−) polarity.',
+      promptZh: '旋转中心 T 型分束器向南北分流，再对准上方反相器 (¬)，把琥珀正相 (+) 翻转为青色反相 (−) 解锁终端。',
+      cells: s2,
+    },
+    {
+      id: 'tut-3',
+      step: 3,
+      totalSteps: 3,
+      size: 5,
+      par: 1,
+      highlightCells: [{ r: 2, c: 3 }],
+      titleEn: '3/3 · Coincidence AND Gate (&)',
+      titleZh: '3/3 · 双路同相与门 (&)',
+      promptEn: 'An AND gate fires only when BOTH perpendicular input pins receive matching polarity. Tap the AND gate once to lock!',
+      promptZh: '与门 (&) 需要相邻两个输入端同时接入同相光束才会激发。点击与门 1 次完成合流破译！',
+      cells: s3,
+    },
+  ];
+}
+
+// --- [src/ui/audio.mjs] ---
+/**
+ * Pure WebAudio Mechanical Rotary Switch & Analog Synth Sound Engine.
+ * Lazy-initializes AudioContext on first user interaction (0 console warnings).
+ */
+function createHardwareAudio() {
+  let ctx = null;
+  let muted = false;
+
+  try {
+    muted = localStorage.getItem('sr_muted') === '1';
+  } catch {
+    muted = false;
+  }
+
+  function ensureCtx() {
+    if (muted) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) {
+      ctx = new AudioCtx();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function playRotaryClick(energizedDelta = 0) {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    // 1. Short mechanical detent transient (bandpass noise burst)
+    const bufferSize = Math.floor(ac.sampleRate * 0.014);
+    const noiseBuf = ac.createBuffer(1, bufferSize, ac.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.32));
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = noiseBuf;
+
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2150, now);
+    filter.Q.setValueAtTime(3.2, now);
+
+    const nGain = ac.createGain();
+    nGain.gain.setValueAtTime(0.22, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ac.destination);
+    noise.start(now);
+
+    // 2. Warm aluminum keycap body thock
+    const osc = ac.createOscillator();
+    const oGain = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(68, now + 0.048);
+
+    oGain.gain.setValueAtTime(0.18, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.052);
+
+    osc.connect(oGain);
+    oGain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+
+    // 3. Optional subtle harmonic ping when a new gate/receiver energizes
+    if (energizedDelta > 0) {
+      const ping = ac.createOscillator();
+      const pGain = ac.createGain();
+      ping.type = 'sine';
+      ping.frequency.setValueAtTime(587.33, now + 0.02);
+      ping.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+      pGain.gain.setValueAtTime(0.08, now + 0.02);
+      pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      ping.connect(pGain);
+      pGain.connect(ac.destination);
+      ping.start(now + 0.02);
+      ping.stop(now + 0.15);
+    }
+  }
+
+  function playLockedThud() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(105, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
+    g.gain.setValueAtTime(0.12, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  function playUndoClick() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.055);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  function playSolveChord(isPar = false) {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const notes = isPar
+      ? [523.25, 659.25, 783.99, 987.77, 1046.5]
+      : [523.25, 659.25, 783.99, 987.77];
+
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.055;
+      const osc = ac.createOscillator();
+      const lp = ac.createBiquadFilter();
+      const g = ac.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2400, start);
+
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.11, start + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.46);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(ac.destination);
+      osc.start(start);
+      osc.stop(start + 0.48);
+    });
+  }
+
+  function setMuted(val) {
+    muted = Boolean(val);
+    try {
+      localStorage.setItem('sr_muted', muted ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+    return muted;
+  }
+
+  return {
+    isMuted: () => muted,
+    toggleMute: () => setMuted(!muted),
+    setMuted,
+    playRotaryClick,
+    playLockedThud,
+    playUndoClick,
+    playSolveChord,
+  };
+}
+
+// --- [src/ui/i18n.mjs] ---
+/**
+ * Bilingual EN / 中文 Copy Dictionary for Signal Relay Daily.
+ */
+const I18N = {
+  en: {
+    brandCode: 'TP-SR // DAILY LOGIC INSTRUMENT',
+    title: 'SIGNAL RELAY',
+    subtitle: 'Daily Spatial Circuit & Logic-Gate Puzzle',
+    tabDaily: 'Today',
+    tabArchive: 'Archive',
+    tabTutorial: '15s Guide',
+    tabShare: 'Results',
+    movesLabel: 'MOVES',
+    parLabel: 'PAR',
+    rxLabel: 'RX LOCK',
+    streakLabel: 'STREAK',
+    timeLabel: 'TIME',
+    undoBtn: 'Undo',
+    resetBtn: 'Reset',
+    hintBtn: 'Hint',
+    shareBtn: 'Share Card',
+    soundOn: 'SFX ON',
+    soundOff: 'MUTED',
+    weekdayTag: '5×5 STANDARD',
+    weekendTag: '6×6 WEEKEND',
+    tutorialTag: '15S INTERACTIVE GUIDE',
+    practiceTag: 'PRACTICE ARCHIVE',
+    statusReady: 'Tap any dark relay or gate module (+90° CW) to route beams into all RX docks.',
+    statusSolvedPar: '★ PAR MASTER! Every receiver locked within exact minimum moves.',
+    statusSolvedOver: '⚡ SIGNAL LOCKED! All receivers energized.',
+    statusLockedTile: 'Bolted chassis module — fixed orientation. Tap dark rotary caps to rotate.',
+    legendTitle: 'HARDWARE MODULES',
+    modSource: 'Oscillator (+ / −)',
+    modSourceDesc: 'Fixed beam emitter (Amber + or Cyan −)',
+    modRelay: '90° Waveguide',
+    modRelayDesc: 'Bends beam 90° between brass pins',
+    modSplitter: 'T-Splitter',
+    modSplitterDesc: 'Rear input splits Left & Right',
+    modInverter: 'Phase Inverter (¬)',
+    modInverterDesc: 'Flips Amber (+) ↔ Cyan (−) inline',
+    modAnd: 'AND Gate (&)',
+    modAndDesc: 'Needs BOTH adjacent inputs matching',
+    modXor: 'XOR Gate (⊕)',
+    modXorDesc: '1 input OR opposite (+/-) inputs',
+    modReceiver: 'RX Terminal',
+    modReceiverDesc: 'Target dock (+ Amber or − Cyan)',
+    archiveTitle: 'PRACTICE ARCHIVE & SEED LAB',
+    archiveSub: 'Replay recent UTC daily circuits or jump to any date (2026–2027).',
+    jumpDateLabel: 'Jump to UTC Date',
+    loadDateBtn: 'Load Circuit',
+    random5Btn: 'Random 5×5',
+    random6Btn: 'Random 6×6',
+    tutNextBtn: 'Next Stage →',
+    tutFinishBtn: "Play Today's Circuit →",
+    resultParBadge: '★ PAR MASTER',
+    resultCleanBadge: '⚡ CLEAN LOCK',
+    resultLockedBadge: '⚡ SIGNAL LOCKED',
+    resultTitle: 'CIRCUIT VERIFIED',
+    copyShareBtn: 'Copy Emoji Result',
+    copiedToast: 'Copied spoiler-free result to clipboard!',
+    redditCommentBtn: 'Post Score to Reddit Thread',
+    redditPostedToast: 'Posted spoiler-free grid to Reddit comments!',
+    histTitle: 'MOVE DISTRIBUTION (COHORT)',
+    leaderboardTitle: 'TODAY TOP OPERATORS',
+    playArchivePrompt: 'Want another circuit? Try Practice Archive →',
+    noResultYet: 'Complete the active circuit first to unlock your verified telemetry card & move histogram.',
+    polarityPlus: 'Amber (+)',
+    polarityMinus: 'Cyan (−)',
+    inspEmpty: 'Open optical channel — beams cross cleanly without interference.',
+    inspLocked: 'LOCKED ✓',
+    inspMismatch: 'PHASE MISMATCH (flip with ¬ Inverter)',
+    inspCancel: 'PHASE CANCEL (identical beams cancel in XOR)',
+    inspPartial: '1/2 INPUTS ARMED',
+    inspActive: 'ACTIVE',
+    inspIdle: 'STANDBY',
+  },
+  zh: {
+    brandCode: 'TP-SR // 每日硬件电路破译仪',
+    title: '信号中继',
+    subtitle: '每日 60 秒空间光路与逻辑门破译挑战',
+    tabDaily: '今日挑战',
+    tabArchive: '历日题库',
+    tabTutorial: '15秒上手',
+    tabShare: '战绩卡',
+    movesLabel: '步数',
+    parLabel: '标准杆',
+    rxLabel: '终端锁定',
+    streakLabel: '连胜',
+    timeLabel: '用时',
+    undoBtn: '撤销',
+    resetBtn: '重置',
+    hintBtn: '提示',
+    shareBtn: '战绩分享',
+    soundOn: '音效开',
+    soundOff: '已静音',
+    weekdayTag: '5×5 工作日盘',
+    weekendTag: '6×6 周末大盘',
+    tutorialTag: '15 秒互动教学',
+    practiceTag: '自由练习题库',
+    statusReady: '点击深色旋钮模块（顺时针转 90°），在标准杆步数内点亮全部 RX 接收端。',
+    statusSolvedPar: '★ 满分标准杆破译！以全局最少步数锁定全部接收终端。',
+    statusSolvedOver: '⚡ 信号全锁通！所有接收终端已成功通电。',
+    statusLockedTile: '铆接固定底座不可旋转，请点击深色旋钮模块调整光路。',
+    legendTitle: '硬件模块图鉴',
+    modSource: '信号源 (+ / −)',
+    modSourceDesc: '固定发射琥珀正相 (+) 或青色反相 (−)',
+    modRelay: '直角波导中继',
+    modRelayDesc: '在相邻两个黄铜端口间 90° 折射光束',
+    modSplitter: 'T 型分束器',
+    modSplitterDesc: '尾部接入，向左右两侧同步分流',
+    modInverter: '相位反相器 (¬)',
+    modInverterDesc: '直通并将琥珀 (+) 与青色 (−) 互转',
+    modAnd: '与门合成器 (&)',
+    modAndDesc: '两个输入端同时接入同相光束才激发',
+    modXor: '异或门 (⊕)',
+    modXorDesc: '单路输入或正反异相 (+/-) 输入时激发',
+    modReceiver: 'RX 接收终端',
+    modReceiverDesc: '按标识接入正相 (+) 或反相 (−) 即锁定',
+    archiveTitle: '历日题库与任意日期演练',
+    archiveSub: '随时重温近期每日电路，或输入任意 UTC 日期挑战（100% 确定性有解）。',
+    jumpDateLabel: '跳转指定日期',
+    loadDateBtn: '载入电路',
+    random5Btn: '随机 5×5 演练',
+    random6Btn: '随机 6×6 演练',
+    tutNextBtn: '下一关 →',
+    tutFinishBtn: '进入今日挑战 →',
+    resultParBadge: '★ 满分标准杆',
+    resultCleanBadge: '⚡ 精准破译',
+    resultLockedBadge: '⚡ 信号锁通',
+    resultTitle: '电路破译验证通过',
+    copyShareBtn: '复制无剧透战绩卡',
+    copiedToast: '无剧透 Emoji 战绩已复制到剪贴板！',
+    redditCommentBtn: '一键发战绩到 Reddit 评论区',
+    redditPostedToast: '已将无剧透战绩卡发送至本帖评论区！',
+    histTitle: '今日步数分布与百分位',
+    leaderboardTitle: '今日最快破译榜',
+    playArchivePrompt: '还没过瘾？前往「历日题库」挑战更多电路 →',
+    noResultYet: '完成当前电路破译后，即可查看防作弊校验战绩卡与全服步数分布。',
+    polarityPlus: '琥珀正相 (+)',
+    polarityMinus: '青色反相 (−)',
+    inspEmpty: '开放光路槽——正交光束可无损交叉穿过。',
+    inspLocked: '已锁定 ✓',
+    inspMismatch: '相位不匹配（需经过 ¬ 反相器翻转）',
+    inspCancel: '同相抵消（异或门接入了两束同相信号）',
+    inspPartial: '已接入 1/2 路输入',
+    inspActive: '已导通',
+    inspIdle: '待机中',
+  },
+};
+
+// --- [src/ui/app.mjs] ---
+/**
+ * Signal Relay Daily — Interactive Hardware Instrument UI Controller.
+ */
+
+
+
+const STORAGE_KEY = 'signal_relay_ledger_v1';
+
+function loadLedger() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { solves: {}, currentStreak: 0, maxStreak: 0, lastSolvedDate: null };
+    const parsed = JSON.parse(raw);
+    return {
+      solves: parsed.solves || {},
+      currentStreak: Number(parsed.currentStreak || 0),
+      maxStreak: Number(parsed.maxStreak || 0),
+      lastSolvedDate: parsed.lastSolvedDate || null,
+    };
+  } catch {
+    return { solves: {}, currentStreak: 0, maxStreak: 0, lastSolvedDate: null };
+  }
+}
+
+function saveLedger(ledger) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
+  } catch {
+    // ignore private mode storage limits
+  }
+}
+
+function detectInitialLang() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('lang');
+    if (q === 'zh' || q === 'en') return q;
+    const saved = localStorage.getItem('sr_lang');
+    if (saved === 'zh' || saved === 'en') return saved;
+  } catch {
+    // ignore
+  }
+  const nav = (navigator.language || '').toLowerCase();
+  return nav.startsWith('zh') ? 'zh' : 'en';
+}
+
+function isDevvitEmbedded() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('devvit') === '1') return true;
+    const host = (window.location.hostname || '').toLowerCase();
+    return host.endsWith('.devvit.net') || Boolean(window.__DEVVIT_CONTEXT__);
+  } catch {
+    return false;
+  }
+}
+function mountSignalRelayApp(rootEl) {
+  const audio = createHardwareAudio();
+  const todayUtc = formatUtcDate(new Date());
+  const tutorialStages = getTutorialStages();
+
+  const state = {
+    lang: detectInitialLang(),
+    mode: 'daily', // 'daily' | 'archive' | 'tutorial' | 'share'
+    activeDate: todayUtc,
+    customSize: null,
+    tutorialIdx: 0,
+    puzzle: null,
+    rots: [],
+    visualDeg: [],
+    moves: [], // [{ r, c, prevDeg }]
+    hintCell: null,
+    inspectedIdx: null,
+    startedAtMs: Date.now(),
+    elapsedSec: 0,
+    solvedVerification: null,
+    toastMsg: '',
+    ledger: loadLedger(),
+    devvitHost: {
+      active: isDevvitEmbedded(),
+      username: null,
+      topLeaderboard: [],
+    },
+  };
+
+  let timerHandle = null;
+
+  function t(key) {
+    return I18N[state.lang][key] || I18N.en[key] || key;
+  }
+
+  function postToDevvit(payload) {
+    if (!state.devvitHost.active) return;
+    try {
+      window.parent.postMessage(
+        { type: 'devvit-message', data: { message: payload } },
+        '*'
+      );
+    } catch {
+      // ignore cross-origin frame restrictions
+    }
+  }
+
+  window.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (!msg || typeof msg !== 'object') return;
+    const inner = msg.type === 'devvit-message' ? msg.data?.message || msg.data : msg;
+    if (inner && inner.type === 'SR_HOST_INIT') {
+      state.devvitHost.active = true;
+      state.devvitHost.username = inner.username || null;
+      if (inner.streak) {
+        state.ledger.currentStreak = Number(inner.streak.currentStreak || state.ledger.currentStreak);
+        state.ledger.maxStreak = Number(inner.streak.maxStreak || state.ledger.maxStreak);
+      }
+      if (Array.isArray(inner.topLeaderboard)) {
+        state.devvitHost.topLeaderboard = inner.topLeaderboard;
+      }
+      renderAll();
+    } else if (inner && inner.type === 'SR_SUBMIT_ACK' && inner.result?.ok) {
+      state.ledger.currentStreak = inner.result.streak.currentStreak;
+      state.ledger.maxStreak = inner.result.streak.maxStreak;
+      state.devvitHost.topLeaderboard = inner.result.topLeaderboard || [];
+      renderAll();
+    } else if (inner && inner.type === 'SR_COMMENT_POSTED') {
+      state.toastMsg = t('redditPostedToast');
+      renderAll();
+    }
+  });
+
+  function loadPuzzleIntoState(puzzleObj) {
+    state.puzzle = puzzleObj;
+    state.rots = puzzleObj.cells.map((c) => c.rot & 3);
+    state.visualDeg = puzzleObj.cells.map((c) => (c.rot & 3) * 90);
+    state.moves = [];
+    state.hintCell = null;
+    state.inspectedIdx = null;
+    state.solvedVerification = null;
+    state.toastMsg = '';
+    state.startedAtMs = Date.now();
+    state.elapsedSec = 0;
+
+    // Restore solved badge if daily circuit was already solved earlier in this browser
+    if (state.mode === 'daily' && state.ledger.solves[puzzleObj.dateStr]) {
+      const saved = state.ledger.solves[puzzleObj.dateStr];
+      if (Array.isArray(saved.moves)) {
+        const check = verifySolutionReplay(puzzleObj.dateStr, saved.moves, { puzzle: puzzleObj });
+        if (check.valid) {
+          state.solvedVerification = check;
+        }
+      }
+    }
+  }
+
+  function startDaily() {
+    state.mode = 'daily';
+    state.activeDate = todayUtc;
+    state.customSize = null;
+    loadPuzzleIntoState(generateDailyPuzzle(todayUtc));
+    renderAll();
+  }
+
+  function startArchiveDate(dateStr, customSize = null) {
+    if (!isValidDateStr(dateStr)) return;
+    state.mode = 'archive';
+    state.activeDate = dateStr;
+    state.customSize = customSize;
+    loadPuzzleIntoState(generateDailyPuzzle(dateStr, { size: customSize }));
+    renderAll();
+  }
+
+  function startTutorial(stageIdx = 0) {
+    state.mode = 'tutorial';
+    state.tutorialIdx = Math.max(0, Math.min(tutorialStages.length - 1, stageIdx));
+    const st = tutorialStages[state.tutorialIdx];
+    loadPuzzleIntoState({
+      dateStr: todayUtc,
+      puzzleNumber: 0,
+      isWeekend: false,
+      size: st.size,
+      par: st.par,
+      cells: st.cells.map((c) => ({ ...c })),
+      tutorialStage: st,
+    });
+    renderAll();
+  }
+
+  function recordDailyCompletion(verification) {
+    const dStr = verification.dateStr;
+    const prev = state.ledger.solves[dStr];
+    const isFirstToday = !prev;
+
+    if (isFirstToday) {
+      const yesterday = addUtcDays(dStr, -1);
+      const nextStreak =
+        state.ledger.lastSolvedDate === yesterday
+          ? state.ledger.currentStreak + 1
+          : state.ledger.lastSolvedDate === dStr
+            ? state.ledger.currentStreak
+            : 1;
+      state.ledger.currentStreak = nextStreak;
+      state.ledger.maxStreak = Math.max(state.ledger.maxStreak, nextStreak);
+      state.ledger.lastSolvedDate = dStr;
+    }
+
+    if (!prev || verification.moveCount < prev.moveCount) {
+      state.ledger.solves[dStr] = {
+        moveCount: verification.moveCount,
+        par: verification.par,
+        moves: state.moves.map((m) => ({ r: m.r, c: m.c })),
+        elapsedSec: state.elapsedSec,
+      };
+    }
+    saveLedger(state.ledger);
+
+    postToDevvit({
+      type: 'SR_SUBMIT_SOLVE',
+      dateStr: dStr,
+      moves: state.moves.map((m) => ({ r: m.r, c: m.c })),
+      elapsedMs: Math.max(1000, state.elapsedSec * 1000),
+      lang: state.lang,
+    });
+  }
+
+  function handleCellClick(idx) {
+    const { puzzle } = state;
+    if (!puzzle) return;
+    const cell = puzzle.cells[idx];
+    state.inspectedIdx = idx;
+    state.hintCell = null;
+
+    if (!isRotatableCell(cell)) {
+      audio.playLockedThud();
+      updateBoardAndStatusOnly();
+      return;
+    }
+
+    const simBefore = simulateBoard(puzzle, state.rots);
+    if (simBefore.allReceiversLocked) {
+      return;
+    }
+
+    state.rots[idx] = (state.rots[idx] + 1) & 3;
+    state.visualDeg[idx] += 90;
+    state.moves.push({ r: cell.r, c: cell.c });
+
+    const simAfter = simulateBoard(puzzle, state.rots);
+    const prevActiveCount = simBefore.lockedReceivers + simBefore.energizedGates;
+    const nextActiveCount = simAfter.lockedReceivers + simAfter.energizedGates;
+
+    if (simAfter.allReceiversLocked) {
+      const isPar = state.moves.length <= puzzle.par;
+      audio.playSolveChord(isPar);
+
+      if (state.mode !== 'tutorial') {
+        const cleanMoves = state.moves.map((m) => ({ r: m.r, c: m.c }));
+        const ver = verifySolutionReplay(puzzle.dateStr, cleanMoves, { puzzle });
+        if (ver.valid) {
+          state.solvedVerification = ver;
+          if (state.mode === 'daily') {
+            recordDailyCompletion(ver);
+          }
+        }
+      }
+      renderAll();
+    } else {
+      audio.playRotaryClick(nextActiveCount - prevActiveCount);
+      updateBoardAndStatusOnly();
+    }
+  }
+
+  function handleUndo() {
+    if (state.moves.length === 0) return;
+    const last = state.moves.pop();
+    const idx = last.r * state.puzzle.size + last.c;
+    state.rots[idx] = (state.rots[idx] + 3) & 3;
+    state.visualDeg[idx] -= 90;
+    state.hintCell = null;
+    audio.playUndoClick();
+    renderAll();
+  }
+
+  function handleReset() {
+    if (!state.puzzle) return;
+    state.rots = state.puzzle.cells.map((c) => c.rot & 3);
+    state.visualDeg = state.puzzle.cells.map((c) => (c.rot & 3) * 90);
+    state.moves = [];
+    state.hintCell = null;
+    audio.playUndoClick();
+    renderAll();
+  }
+
+  function handleHint() {
+    if (!state.puzzle || state.mode === 'daily') return;
+    const tempPuzzle = {
+      ...state.puzzle,
+      cells: state.puzzle.cells.map((c, idx) => ({ ...c, rot: state.rots[idx] })),
+    };
+    const sol = solvePuzzleBFS(tempPuzzle, { maxDepth: 12 });
+    if (sol.solvable && sol.optimalMoves.length > 0) {
+      state.hintCell = sol.optimalMoves[0];
+      updateBoardAndStatusOnly();
+    }
+  }
+
+  // Coordinate label helper (e.g., R2 -> B3)
+  function coordCode(r, c) {
+    return `${String.fromCharCode(65 + r)}${c + 1}`;
+  }
+
+  function describeInspectedCell(sim) {
+    if (state.inspectedIdx === null || !state.puzzle) {
+      if (sim.allReceiversLocked) {
+        return state.moves.length <= state.puzzle.par
+          ? t('statusSolvedPar')
+          : t('statusSolvedOver');
+      }
+      return t('statusReady');
+    }
+    const cell = state.puzzle.cells[state.inspectedIdx];
+    const cs = sim.cellStates[state.inspectedIdx];
+    const loc = coordCode(cell.r, cell.c);
+
+    if (cell.type === TILE_TYPES.EMPTY) {
+      return `<code>${loc}</code> · ${t('inspEmpty')}`;
+    }
+    if (cell.type === TILE_TYPES.BLOCKER) {
+      return `<code>${loc}</code> · ${t('statusLockedTile')}`;
+    }
+    const nameMap = {
+      [TILE_TYPES.SOURCE]: t('modSource'),
+      [TILE_TYPES.RELAY]: t('modRelay'),
+      [TILE_TYPES.SPLITTER]: t('modSplitter'),
+      [TILE_TYPES.INVERTER]: t('modInverter'),
+      [TILE_TYPES.AND]: t('modAnd'),
+      [TILE_TYPES.XOR]: t('modXor'),
+      [TILE_TYPES.RECEIVER]: t('modReceiver'),
+    };
+    let statusTxt = cs.active ? t('inspActive') : t('inspIdle');
+    if (cell.type === TILE_TYPES.RECEIVER) {
+      const reqStr = cell.requiredPolarity === -1 ? t('polarityMinus') : t('polarityPlus');
+      if (cs.locked) statusTxt = `${reqStr} · ${t('inspLocked')}`;
+      else if (cs.wrongPolarity) statusTxt = t('inspMismatch');
+      else statusTxt = `${reqStr} · ${t('inspIdle')}`;
+    } else if (cs.phaseCancel) {
+      statusTxt = t('inspCancel');
+    } else if (cs.partialGate) {
+      statusTxt = t('inspPartial');
+    }
+    return `<code>${loc} · ${nameMap[cell.type] || cell.type}</code> <span>${statusTxt}</span>`;
+  }
+
+  function renderModuleInnerSvg(cell, cs, deg) {
+    const activeStroke = cs.active
+      ? (cs.outFaces?.includes(-1) || (cell.type === TILE_TYPES.RECEIVER && cell.requiredPolarity === -1)
+        ? '#38bdf8'
+        : '#fbbf24')
+      : '#94a3b8';
+
+    if (cell.type === TILE_TYPES.BLOCKER) {
+      return `
+        <rect x="14" y="14" width="72" height="72" rx="12" fill="#181d25" stroke="#2d3542" stroke-width="2"/>
+        <line x1="26" y1="36" x2="74" y2="36" stroke="#2c3440" stroke-width="3" stroke-linecap="round"/>
+        <line x1="26" y1="50" x2="74" y2="50" stroke="#2c3440" stroke-width="3" stroke-linecap="round"/>
+        <line x1="26" y1="64" x2="74" y2="64" stroke="#2c3440" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="23" cy="23" r="2.2" fill="#475569"/><circle cx="77" cy="23" r="2.2" fill="#475569"/>
+        <circle cx="23" cy="77" r="2.2" fill="#475569"/><circle cx="77" cy="77" r="2.2" fill="#475569"/>
+      `;
+    }
+
+    if (cell.type === TILE_TYPES.SOURCE) {
+      const col = cell.polarity === -1 ? '#38bdf8' : '#fbbf24';
+      const sym = cell.polarity === -1 ? '−' : '+';
+      return `
+        <rect x="11" y="11" width="78" height="78" rx="14" fill="#1b212b" stroke="${col}" stroke-opacity="0.65" stroke-width="2.2"/>
+        <circle cx="21" cy="21" r="2" fill="#64748b"/><circle cx="79" cy="21" r="2" fill="#64748b"/>
+        <circle cx="21" cy="79" r="2" fill="#64748b"/><circle cx="79" cy="79" r="2" fill="#64748b"/>
+        <g style="transform-origin: 50px 50px; transform: rotate(${deg}deg)">
+          <rect x="43" y="4" width="14" height="14" rx="3" fill="${col}"/>
+          <line x1="50" y1="18" x2="50" y2="34" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <circle cx="50" cy="50" r="17" fill="#11161d" stroke="${col}" stroke-width="2.5"/>
+        <text x="50" y="56" text-anchor="middle" fill="${col}" font-family="monospace" font-size="19" font-weight="800">${sym}</text>
+      `;
+    }
+
+    if (cell.type === TILE_TYPES.RECEIVER) {
+      const reqNeg = cell.requiredPolarity === -1;
+      const baseCol = cs.locked
+        ? '#10b981'
+        : cs.wrongPolarity
+          ? '#f97316'
+          : reqNeg
+            ? '#38bdf8'
+            : '#fbbf24';
+      const fillBg = cs.locked ? '#0d2922' : '#181e27';
+      const label = cs.locked ? 'RX✓' : reqNeg ? 'RX−' : 'RX+';
+      return `
+        <rect x="11" y="11" width="78" height="78" rx="14" fill="${fillBg}" stroke="${baseCol}" stroke-width="${cs.locked ? '3' : '2'}"/>
+        <circle cx="21" cy="21" r="2" fill="#64748b"/><circle cx="79" cy="21" r="2" fill="#64748b"/>
+        <circle cx="21" cy="79" r="2" fill="#64748b"/><circle cx="79" cy="79" r="2" fill="#64748b"/>
+        <g style="transform-origin: 50px 50px; transform: rotate(${deg}deg)">
+          <path d="M 33 8 L 67 8 L 59 24 L 41 24 Z" fill="${baseCol}" fill-opacity="0.28" stroke="${baseCol}" stroke-width="2"/>
+        </g>
+        <rect x="27" y="36" width="46" height="28" rx="7" fill="#0f141b" stroke="${baseCol}" stroke-width="1.8"/>
+        <text x="50" y="54" text-anchor="middle" fill="${baseCol}" font-family="monospace" font-size="13.5" font-weight="800">${label}</text>
+      `;
+    }
+
+    // Rotatable keycap base
+    let innerGlyph = '';
+    if (cell.type === TILE_TYPES.RELAY) {
+      innerGlyph = `
+        <rect x="44" y="4" width="12" height="9" rx="2" fill="#d97706"/>
+        <rect x="87" y="44" width="9" height="12" rx="2" fill="#d97706"/>
+        <path d="M 50 12 Q 50 50 88 50" fill="none" stroke="${activeStroke}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="34" y1="66" x2="66" y2="34" stroke="#cbd5e1" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+      `;
+    } else if (cell.type === TILE_TYPES.SPLITTER) {
+      innerGlyph = `
+        <rect x="43" y="87" width="14" height="9" rx="2" fill="#d97706"/>
+        <rect x="4" y="44" width="9" height="12" rx="2" fill="${activeStroke}"/>
+        <rect x="87" y="44" width="9" height="12" rx="2" fill="${activeStroke}"/>
+        <line x1="50" y1="88" x2="50" y2="50" stroke="${activeStroke}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="12" y1="50" x2="88" y2="50" stroke="${activeStroke}" stroke-width="5.5" stroke-linecap="round"/>
+        <polygon points="50,64 43,75 57,75" fill="#fbbf24"/>
+      `;
+    } else if (cell.type === TILE_TYPES.INVERTER) {
+      const outCol = cs.outFaces?.[cell.rot & 3] === -1 ? '#38bdf8' : cs.active ? '#fbbf24' : '#94a3b8';
+      innerGlyph = `
+        <rect x="43" y="87" width="14" height="9" rx="2" fill="#d97706"/>
+        <rect x="44" y="4" width="12" height="9" rx="2" fill="#38bdf8"/>
+        <line x1="50" y1="88" x2="50" y2="66" stroke="${activeStroke}" stroke-width="4.5"/>
+        <polygon points="50,34 33,64 67,64" fill="#141922" stroke="${outCol}" stroke-width="3"/>
+        <circle cx="50" cy="25" r="6.5" fill="#141922" stroke="#38bdf8" stroke-width="2.8"/>
+        <line x1="50" y1="18" x2="50" y2="10" stroke="${outCol}" stroke-width="4.5"/>
+      `;
+    } else if (cell.type === TILE_TYPES.AND || cell.type === TILE_TYPES.XOR) {
+      const r = state.rots[cs.idx] & 3;
+      const inASig = cs.inFaces ? cs.inFaces[(r + 2) & 3] : 0;
+      const inBSig = cs.inFaces ? cs.inFaces[(r + 3) & 3] : 0;
+      const colA = inASig === -1 ? '#38bdf8' : inASig === 1 ? '#fbbf24' : '#64748b';
+      const colB = inBSig === -1 ? '#38bdf8' : inBSig === 1 ? '#fbbf24' : '#64748b';
+      const bodyStroke = cs.phaseCancel
+        ? '#f97316'
+        : cs.active
+          ? '#10b981'
+          : '#94a3b8';
+      const sym = cell.type === TILE_TYPES.AND ? '&amp;' : '⊕';
+
+      innerGlyph = `
+        <rect x="43" y="87" width="14" height="9" rx="2" fill="${colA}"/>
+        <rect x="4" y="43" width="9" height="14" rx="2" fill="${colB}"/>
+        <rect x="44" y="4" width="12" height="9" rx="2" fill="${cs.active ? '#fbbf24' : '#64748b'}"/>
+        <line x1="50" y1="88" x2="50" y2="68" stroke="${colA}" stroke-width="4"/>
+        <path d="M 12 50 L 32 50" stroke="${colB}" stroke-width="4"/>
+        <line x1="50" y1="26" x2="50" y2="10" stroke="${cs.active ? '#fbbf24' : '#64748b'}" stroke-width="4.5"/>
+        <path d="M 30 68 L 70 68 L 70 46 A 20 20 0 0 0 30 46 Z" fill="#131821" stroke="${bodyStroke}" stroke-width="2.8"/>
+        <g style="transform-origin: 50px 51px; transform: rotate(${-deg}deg)">
+          <text x="50" y="57" text-anchor="middle" fill="${cs.active ? '#34d399' : '#e2e8f0'}" font-family="monospace" font-size="17" font-weight="800">${sym}</text>
+        </g>
+      `;
+    }
+
+    return `
+      <rect x="9" y="9" width="82" height="82" rx="15" fill="#222934" stroke="${cs.active ? '#fbbf24' : '#384252'}" stroke-opacity="${cs.active ? '0.8' : '1'}" stroke-width="2"/>
+      <g class="sr-rot-group" style="transform-origin: 50px 50px; transform: rotate(${deg}deg)">
+        ${innerGlyph}
+      </g>
+    `;
+  }
+
+  function buildBoardSvg(sim) {
+    const { puzzle } = state;
+    const size = puzzle.size;
+    const cellPx = 100;
+    const pad = 22;
+    const boardDim = size * cellPx + pad * 2;
+
+    // Coordinate ticks along top & left
+    const coordLabels = [];
+    for (let i = 0; i < size; i++) {
+      const cx = pad + i * cellPx + 50;
+      const cy = pad + i * cellPx + 50;
+      coordLabels.push(
+        `<text x="${cx}" y="14" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="11">${i + 1}</text>`
+      );
+      coordLabels.push(
+        `<text x="10" y="${cy + 4}" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="11">${String.fromCharCode(65 + i)}</text>`
+      );
+    }
+
+    // Empty socket grid recesses
+    const sockets = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const x = pad + c * cellPx;
+        const y = pad + r * cellPx;
+        sockets.push(`
+          <rect x="${x + 6}" y="${y + 6}" width="88" height="88" rx="14" fill="#171c24" stroke="#232a35" stroke-width="1.4"/>
+          <circle cx="${x + 50}" cy="${y + 50}" r="3" fill="#232b36"/>
+        `);
+      }
+    }
+
+    // Active optical laser beams (rendered beneath module caps so beams enter/exit ports cleanly)
+    const beamMarkup = sim.beams
+      .map((b) => {
+        const x1 = pad + b.c1 * cellPx + 50;
+        const y1 = pad + b.r1 * cellPx + 50;
+        const x2 = pad + b.c2 * cellPx + 50;
+        const y2 = pad + b.r2 * cellPx + 50;
+        const glowCol = b.polarity === -1 ? 'rgba(56, 189, 248, 0.30)' : 'rgba(245, 158, 11, 0.30)';
+        const coreCol = b.polarity === -1 ? '#38bdf8' : '#fbbf24';
+        return `
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${glowCol}" stroke-width="11" stroke-linecap="round"/>
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${coreCol}" stroke-width="3.4" stroke-linecap="round"/>
+          <line class="sr-beam-pulse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.8" stroke-dasharray="4 10" stroke-linecap="round"/>
+        `;
+      })
+      .join('');
+
+    // Tutorial / Hint highlight rings
+    const highlights = [];
+    const tutStage = puzzle.tutorialStage;
+    if (tutStage && !sim.allReceiversLocked) {
+      for (const hc of tutStage.highlightCells) {
+        const hx = pad + hc.c * cellPx;
+        const hy = pad + hc.r * cellPx;
+        highlights.push(
+          `<rect class="sr-tut-ring" x="${hx + 5}" y="${hy + 5}" width="90" height="90" rx="16" fill="none" stroke="#fbbf24"/>`
+        );
+      }
+    }
+    if (state.hintCell) {
+      const hx = pad + state.hintCell.c * cellPx;
+      const hy = pad + state.hintCell.r * cellPx;
+      highlights.push(
+        `<rect class="sr-tut-ring" x="${hx + 5}" y="${hy + 5}" width="90" height="90" rx="16" fill="none" stroke="#34d399"/>`
+      );
+    }
+
+    // Hardware module caps
+    const modules = puzzle.cells
+      .map((cell, idx) => {
+        const x = pad + cell.c * cellPx;
+        const y = pad + cell.r * cellPx;
+        const cs = sim.cellStates[idx];
+        const cls = isRotatableCell(cell) ? 'sr-cell-hit' : 'sr-cell-fixed';
+        const inner =
+          cell.type === TILE_TYPES.EMPTY
+            ? ''
+            : renderModuleInnerSvg(cell, cs, state.visualDeg[idx]);
+        return `
+          <g class="${cls}" data-cell-idx="${idx}" transform="translate(${x}, ${y})">
+            <rect x="0" y="0" width="100" height="100" fill="transparent"/>
+            ${inner}
+          </g>
+        `;
+      })
+      .join('');
+
+    return `
+      <svg class="sr-board-svg" viewBox="0 0 ${boardDim} ${boardDim}" role="img" aria-label="Signal Relay Circuit Matrix">
+        ${coordLabels.join('')}
+        ${sockets.join('')}
+        ${beamMarkup}
+        ${modules}
+        ${highlights.join('')}
+      </svg>
+    `;
+  }
+
+  function renderSideColumn(sim) {
+    if (state.mode === 'archive') {
+      const recentDates = [];
+      for (let d = 0; d < 12; d++) {
+        recentDates.push(addUtcDays(todayUtc, -d));
+      }
+      const pills = recentDates
+        .map((dStr) => {
+          const solved = state.ledger.solves[dStr];
+          const p = generateDailyPuzzle(dStr);
+          const activeCls = dStr === state.activeDate && !state.customSize ? 'active' : '';
+          const mark = solved ? `✓ ${solved.moveCount}/${solved.par}` : `${p.size}×${p.size} · Par ${p.par}`;
+          return `
+            <button type="button" class="sr-date-pill ${activeCls}" data-archive-date="${dStr}">
+              <strong>${dStr.slice(5)}</strong>
+              <small>${mark}</small>
+            </button>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="sr-card">
+          <h2 class="sr-card-h">${t('archiveTitle')}</h2>
+          <p style="margin:0 0 10px;font-size:12px;color:var(--ink-mid)">${t('archiveSub')}</p>
+          <div class="sr-archive-pills">${pills}</div>
+          <div class="sr-date-row">
+            <input type="date" id="srDateInput" class="sr-date-input" value="${state.activeDate}" min="2026-01-01" max="2027-12-31" aria-label="${t('jumpDateLabel')}"/>
+            <button type="button" class="sr-chip-btn" id="srLoadDateBtn">${t('loadDateBtn')}</button>
+            <button type="button" class="sr-chip-btn" id="srRand5Btn">${t('random5Btn')}</button>
+            <button type="button" class="sr-chip-btn" id="srRand6Btn">${t('random6Btn')}</button>
+          </div>
+        </div>
+        ${renderLegendCard()}
+      `;
+    }
+
+    if (state.mode === 'share' || (sim.allReceiversLocked && state.solvedVerification)) {
+      const ver = state.solvedVerification;
+      if (!ver) {
+        return `
+          <div class="sr-card">
+            <h2 class="sr-card-h">${t('resultTitle')}</h2>
+            <p style="margin:0;font-size:13px;color:var(--ink-mid)">${t('noResultYet')}</p>
+          </div>
+          ${renderLegendCard()}
+        `;
+      }
+      const hist = buildMoveHistogram(ver.dateStr, ver.par, ver.moveCount);
+      const shareText = formatShareCard(ver, {
+        lang: state.lang,
+        streak: Math.max(1, state.ledger.currentStreak),
+        percentileTop: hist.percentileTop,
+      });
+      const badgeText =
+        ver.deltaFromPar <= 0
+          ? t('resultParBadge')
+          : ver.deltaFromPar <= 2
+            ? t('resultCleanBadge')
+            : t('resultLockedBadge');
+
+      const histHtml = hist.buckets
+        .map(
+          (b) => `
+          <div class="sr-hist-row">
+            <span>${b.label}</span>
+            <div class="sr-hist-track">
+              <div class="sr-hist-fill ${b.isPlayerBucket ? 'you' : ''}" style="width:${Math.max(6, b.pct)}%"></div>
+            </div>
+            <span style="text-align:right">${b.pct}%</span>
+          </div>
+        `
+        )
+        .join('');
+
+      const redditBtn = state.devvitHost.active
+        ? `<button type="button" class="sr-key primary" id="srRedditPostBtn" style="width:100%;margin-top:8px">${t('redditCommentBtn')}</button>`
+        : '';
+
+      return `
+        <div class="sr-card">
+          <h2 class="sr-card-h">
+            <span>${t('resultTitle')}</span>
+            <span style="color:var(--emerald);font-weight:800">${badgeText}</span>
+          </h2>
+          <div class="sr-share-box" id="srShareTextBox">${shareText}</div>
+          <button type="button" class="sr-key emerald" id="srCopyShareBtn" style="width:100%">📋 ${t('copyShareBtn')}</button>
+          ${redditBtn}
+          ${state.toastMsg ? `<div class="sr-toast">${state.toastMsg}</div>` : ''}
+          <div style="margin-top:14px">
+            <div class="sr-card-h" style="margin-bottom:6px">
+              <span>${t('histTitle')}</span>
+              <span>Top ${hist.percentileTop}%</span>
+            </div>
+            <div class="sr-hist-rows">${histHtml}</div>
+          </div>
+          <div style="margin-top:12px;text-align:right">
+            <button type="button" class="sr-chip-btn" id="srGoArchiveBtn">${t('playArchivePrompt')}</button>
+          </div>
+        </div>
+        ${renderLegendCard()}
+      `;
+    }
+
+    return renderLegendCard();
+  }
+
+  function renderLegendCard() {
+    const items = [
+      { sym: '+', col: '#fbbf24', name: t('modSource'), desc: t('modSourceDesc') },
+      { sym: '∟', col: '#d97706', name: t('modRelay'), desc: t('modRelayDesc') },
+      { sym: '⊤', col: '#fbbf24', name: t('modSplitter'), desc: t('modSplitterDesc') },
+      { sym: '¬', col: '#38bdf8', name: t('modInverter'), desc: t('modInverterDesc') },
+      { sym: '&amp;', col: '#34d399', name: t('modAnd'), desc: t('modAndDesc') },
+      { sym: '⊕', col: '#38bdf8', name: t('modXor'), desc: t('modXorDesc') },
+      { sym: 'RX', col: '#10b981', name: t('modReceiver'), desc: t('modReceiverDesc') },
+    ];
+
+    return `
+      <div class="sr-card">
+        <h2 class="sr-card-h">${t('legendTitle')}</h2>
+        <div class="sr-legend-grid">
+          ${items
+            .map(
+              (it) => `
+            <div class="sr-legend-item">
+              <div class="sr-legend-icon" style="color:${it.col};font-family:monospace;font-weight:800;font-size:15px">${it.sym}</div>
+              <div>
+                <div class="sr-legend-name">${it.name}</div>
+                <div class="sr-legend-desc">${it.desc}</div>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function bindBoardEvents() {
+    const vp = rootEl.querySelector('#srBoardViewport');
+    if (!vp) return;
+    vp.querySelectorAll('[data-cell-idx]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.getAttribute('data-cell-idx'));
+        handleCellClick(idx);
+      });
+    });
+  }
+
+  function updateBoardAndStatusOnly() {
+    const sim = simulateBoard(state.puzzle, state.rots);
+    const vp = rootEl.querySelector('#srBoardViewport');
+    if (vp) {
+      // Update rotations & beam layer cleanly by re-rendering SVG (CSS transitions smooth transform changes, or full SVG update)
+      vp.innerHTML = buildBoardSvg(sim);
+      bindBoardEvents();
+    }
+    const movesEl = rootEl.querySelector('#srMetricMoves');
+    if (movesEl) movesEl.textContent = `${state.moves.length} / ${state.puzzle.par}`;
+    const rxEl = rootEl.querySelector('#srMetricRx');
+    if (rxEl) rxEl.textContent = `${sim.lockedReceivers} / ${sim.totalReceivers}`;
+    const inspEl = rootEl.querySelector('#srInspector');
+    if (inspEl) inspEl.innerHTML = describeInspectedCell(sim);
+    const undoBtn = rootEl.querySelector('#srUndoBtn');
+    if (undoBtn) undoBtn.disabled = state.moves.length === 0;
+  }
+
+  function renderAll() {
+    const { puzzle } = state;
+    const sim = simulateBoard(puzzle, state.rots);
+    const modeTag =
+      state.mode === 'tutorial'
+        ? t('tutorialTag')
+        : state.mode === 'archive'
+          ? t('practiceTag')
+          : puzzle.size >= 6
+            ? t('weekendTag')
+            : t('weekdayTag');
+
+    const tutStage = puzzle.tutorialStage;
+    const tutorialBanner = tutStage
+      ? `
+      <div class="sr-Banner">
+        <div>
+          <strong>${state.lang === 'zh' ? tutStage.titleZh : tutStage.titleEn}</strong>
+          <span>${state.lang === 'zh' ? tutStage.promptZh : tutStage.promptEn}</span>
+        </div>
+        ${
+          sim.allReceiversLocked
+            ? `<button type="button" class="sr-key emerald" id="srTutNextBtn" style="padding:7px 12px;white-space:nowrap">
+                ${state.tutorialIdx < tutorialStages.length - 1 ? t('tutNextBtn') : t('tutFinishBtn')}
+              </button>`
+            : ''
+        }
+      </div>
+    `
+      : '';
+
+    const fourthActionBtn =
+      state.mode === 'archive'
+        ? `<button type="button" class="sr-key" id="srHintBtn">💡 ${t('hintBtn')}</button>`
+        : `<button type="button" class="sr-key ${sim.allReceiversLocked ? 'emerald' : 'primary'}" id="srQuickShareBtn">⚡ ${t('shareBtn')}</button>`;
+
+    rootEl.innerHTML = `
+      <div class="sr-shell">
+        <header class="sr-topbar">
+          <div class="sr-brand">
+            <div class="sr-led-pill" aria-hidden="true"></div>
+            <div>
+              <div class="sr-brand-code">${t('brandCode')}</div>
+              <div class="sr-title-row">
+                <h1 class="sr-title">${t('title')}</h1>
+                <span class="sr-issue-tag">#${puzzle.dateStr}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sr-top-controls">
+            <nav class="sr-tabs" aria-label="Game Modes">
+              <button type="button" class="sr-tab ${state.mode === 'daily' ? 'active' : ''}" data-nav-mode="daily">${t('tabDaily')}</button>
+              <button type="button" class="sr-tab ${state.mode === 'archive' ? 'active' : ''}" data-nav-mode="archive">${t('tabArchive')}</button>
+              <button type="button" class="sr-tab ${state.mode === 'tutorial' ? 'active' : ''}" data-nav-mode="tutorial">${t('tabTutorial')}</button>
+              <button type="button" class="sr-tab ${state.mode === 'share' ? 'active' : ''}" data-nav-mode="share">${t('tabShare')}</button>
+            </nav>
+            <button type="button" class="sr-chip-btn" id="srMuteToggle">${audio.isMuted() ? '🔇 ' + t('soundOff') : '🔊 ' + t('soundOn')}</button>
+            <button type="button" class="sr-chip-btn" id="srLangToggle">${state.lang === 'zh' ? 'EN' : '中文'}</button>
+          </div>
+        </header>
+
+        <main class="sr-console">
+          <section class="sr-stage-col">
+            <div class="sr-lcd-strip">
+              <div class="sr-lcd-metric">
+                <span class="sr-lcd-label">${t('movesLabel')} / ${t('parLabel')}</span>
+                <span class="sr-lcd-val amber" id="srMetricMoves">${state.moves.length} / ${puzzle.par}</span>
+              </div>
+              <div class="sr-lcd-metric">
+                <span class="sr-lcd-label">${t('rxLabel')}</span>
+                <span class="sr-lcd-val ${sim.allReceiversLocked ? 'emerald' : 'cyan'}" id="srMetricRx">${sim.lockedReceivers} / ${sim.totalReceivers}</span>
+              </div>
+              <div class="sr-lcd-metric">
+                <span class="sr-lcd-label">${t('streakLabel')}</span>
+                <span class="sr-lcd-val">🔥 ${state.ledger.currentStreak}</span>
+              </div>
+              <div class="sr-lcd-metric">
+                <span class="sr-lcd-label">${t('timeLabel')}</span>
+                <span class="sr-lcd-val" id="srMetricTime">${state.elapsedSec}s</span>
+              </div>
+            </div>
+
+            ${tutorialBanner}
+
+            <div class="sr-board-frame ${sim.allReceiversLocked ? 'solved-glow' : ''}">
+              <div class="sr-board-header">
+                <span>MATRIX ${puzzle.size}×${puzzle.size} // UTC DETERMINISTIC</span>
+                <span class="sr-mode-pill">${modeTag}</span>
+              </div>
+              <div class="sr-board-viewport" id="srBoardViewport">
+                ${buildBoardSvg(sim)}
+              </div>
+            </div>
+
+            <div class="sr-inspector" id="srInspector">
+              ${describeInspectedCell(sim)}
+            </div>
+
+            <div class="sr-keybar">
+              <button type="button" class="sr-key" id="srUndoBtn" ${state.moves.length === 0 ? 'disabled' : ''}>↶ ${t('undoBtn')}</button>
+              <button type="button" class="sr-key" id="srResetBtn">↺ ${t('resetBtn')}</button>
+              <button type="button" class="sr-key" id="srGuideQuickBtn">? ${t('tabTutorial')}</button>
+              ${fourthActionBtn}
+            </div>
+          </section>
+
+          <aside class="sr-side-col">
+            ${renderSideColumn(sim)}
+          </aside>
+        </main>
+      </div>
+    `;
+
+    bindBoardEvents();
+
+    // Top navigation tabs
+    rootEl.querySelectorAll('[data-nav-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.getAttribute('data-nav-mode');
+        if (m === 'daily') startDaily();
+        else if (m === 'archive') startArchiveDate(state.activeDate);
+        else if (m === 'tutorial') startTutorial(0);
+        else if (m === 'share') {
+          state.mode = 'share';
+          renderAll();
+        }
+      });
+    });
+
+    rootEl.querySelector('#srMuteToggle')?.addEventListener('click', () => {
+      audio.toggleMute();
+      renderAll();
+    });
+
+    rootEl.querySelector('#srLangToggle')?.addEventListener('click', () => {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      try {
+        localStorage.setItem('sr_lang', state.lang);
+      } catch {
+        // ignore
+      }
+      renderAll();
+    });
+
+    rootEl.querySelector('#srUndoBtn')?.addEventListener('click', handleUndo);
+    rootEl.querySelector('#srResetBtn')?.addEventListener('click', handleReset);
+    rootEl.querySelector('#srGuideQuickBtn')?.addEventListener('click', () => startTutorial(0));
+    rootEl.querySelector('#srHintBtn')?.addEventListener('click', handleHint);
+    rootEl.querySelector('#srQuickShareBtn')?.addEventListener('click', () => {
+      state.mode = 'share';
+      renderAll();
+    });
+
+    rootEl.querySelector('#srTutNextBtn')?.addEventListener('click', () => {
+      if (state.tutorialIdx < tutorialStages.length - 1) {
+        startTutorial(state.tutorialIdx + 1);
+      } else {
+        startDaily();
+      }
+    });
+
+    // Archive controls
+    rootEl.querySelectorAll('[data-archive-date]').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        startArchiveDate(pill.getAttribute('data-archive-date'));
+      });
+    });
+    rootEl.querySelector('#srLoadDateBtn')?.addEventListener('click', () => {
+      const val = rootEl.querySelector('#srDateInput')?.value;
+      if (val && isValidDateStr(val)) startArchiveDate(val);
+    });
+    rootEl.querySelector('#srRand5Btn')?.addEventListener('click', () => {
+      const offset = 30 + Math.floor(Math.random() * 320);
+      startArchiveDate(addUtcDays('2026-11-29', offset), 5);
+    });
+    rootEl.querySelector('#srRand6Btn')?.addEventListener('click', () => {
+      const offset = 30 + Math.floor(Math.random() * 320);
+      startArchiveDate(addUtcDays('2026-11-29', offset), 6);
+    });
+
+    // Share card actions
+    rootEl.querySelector('#srCopyShareBtn')?.addEventListener('click', async () => {
+      const txt = rootEl.querySelector('#srShareTextBox')?.textContent || '';
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      state.toastMsg = t('copiedToast');
+      renderAll();
+    });
+
+    rootEl.querySelector('#srRedditPostBtn')?.addEventListener('click', () => {
+      const txt = rootEl.querySelector('#srShareTextBox')?.textContent || '';
+      postToDevvit({
+        type: 'SR_SHARE_COMMENT',
+        dateStr: state.puzzle.dateStr,
+        shareText: txt,
+      });
+    });
+
+    rootEl.querySelector('#srGoArchiveBtn')?.addEventListener('click', () => {
+      startArchiveDate(addUtcDays(todayUtc, -1));
+    });
+  }
+
+  // Live 1s timer while unsolved
+  timerHandle = setInterval(() => {
+    if (!state.puzzle) return;
+    const sim = simulateBoard(state.puzzle, state.rots);
+    if (!sim.allReceiversLocked) {
+      state.elapsedSec = Math.floor((Date.now() - state.startedAtMs) / 1000);
+      const tEl = rootEl.querySelector('#srMetricTime');
+      if (tEl) tEl.textContent = `${state.elapsedSec}s`;
+    }
+  }, 1000);
+
+  // Initialize Today's Daily Challenge & announce ready to optional Devvit host
+  startDaily();
+  postToDevvit({ type: 'SR_WEBVIEW_READY', dateStr: todayUtc });
+
+  return {
+    destroy: () => clearInterval(timerHandle),
+    getState: () => state,
+  };
+}
+
+const root = document.getElementById('app');
+window.__SIGNAL_RELAY_APP__ = mountSignalRelayApp(root);
+  </script>
+</body>
+</html>

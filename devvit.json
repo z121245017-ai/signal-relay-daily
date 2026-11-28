@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "signal-relay-daily",
+  "version": "1.0.0",
+  "post": {
+    "client": {
+      "dir": "docs",
+      "entry": "docs/index.html"
+    }
+  },
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true
+    }
+  }
+}

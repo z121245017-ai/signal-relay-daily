@@ -1,0 +1,615 @@
+:root {
+  --desk-bg: #ddd7cd;
+  --chassis-bg: #ece8e0;
+  --chassis-panel: #e3ded4;
+  --chassis-border: #c5bfb3;
+  --chassis-hi: rgba(255, 255, 255, 0.84);
+  --well-bg: #13171d;
+  --well-grid: #1e242d;
+  --cap-bg: #202630;
+  --cap-hover: #28303d;
+  --cap-fixed: #181d24;
+  --ink-strong: #1b1e23;
+  --ink-mid: #4d535c;
+  --ink-muted: #767c86;
+  --amber: #f59e0b;
+  --amber-hi: #fbbf24;
+  --cyan: #38bdf8;
+  --emerald: #10b981;
+  --emerald-hi: #34d399;
+  --orange-key: #ea580c;
+  --orange-key-dark: #c2410c;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at 50% 18%, #e7e2d8 0%, var(--desk-bg) 72%, #d0c9bd 100%);
+  color: var(--ink-strong);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14px 12px 24px;
+}
+
+.sr-shell {
+  width: 100%;
+  max-width: 1120px;
+  background: var(--chassis-bg);
+  border: 1px solid var(--chassis-border);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 var(--chassis-hi),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.06),
+    0 20px 44px rgba(24, 23, 20, 0.14),
+    0 3px 8px rgba(24, 23, 20, 0.07);
+  padding: 16px 18px 18px;
+  position: relative;
+}
+
+/* Top Hardware Header Bar */
+.sr-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--chassis-border);
+  flex-wrap: wrap;
+}
+
+.sr-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sr-led-pill {
+  width: 10px;
+  height: 28px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--orange-key) 0%, #f97316 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 1px rgba(0,0,0,0.18);
+  flex-shrink: 0;
+}
+
+.sr-brand-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.sr-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sr-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-strong);
+}
+
+.sr-issue-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--orange-key);
+  background: rgba(234, 88, 12, 0.1);
+  border: 1px solid rgba(234, 88, 12, 0.26);
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+
+.sr-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Mode Segmented Switch */
+.sr-tabs {
+  display: inline-flex;
+  background: var(--chassis-panel);
+  border: 1px solid var(--chassis-border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.sr-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-mid);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.sr-tab:hover {
+  color: var(--ink-strong);
+}
+
+.sr-tab.active {
+  background: #f9f7f2;
+  color: var(--ink-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.sr-chip-btn {
+  appearance: none;
+  border: 1px solid var(--chassis-border);
+  background: #f7f4ee;
+  color: var(--ink-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #c5bfb3;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+.sr-chip-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #c5bfb3;
+}
+
+/* Main 2-Column Console Layout */
+.sr-console {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+/* Left Column: Telemetry Readout + Recessed PCB Matrix + Tactile Keycaps */
+.sr-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sr-lcd-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  background: #171b22;
+  border: 1px solid #2c333f;
+  border-radius: 11px;
+  padding: 9px 12px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.sr-lcd-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sr-lcd-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #8b95a5;
+}
+
+.sr-lcd-val {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.sr-lcd-val.amber { color: var(--amber-hi); }
+.sr-lcd-val.emerald { color: var(--emerald-hi); }
+.sr-lcd-val.cyan { color: var(--cyan); }
+
+/* Tutorial Prompt Banner */
+.sr-Banner {
+  background: #1d2430;
+  color: #f3f4f6;
+  border-left: 4px solid var(--amber-hi);
+  border-radius: 9px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sr-Banner strong {
+  color: var(--amber-hi);
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+
+/* Recessed PCB Matrix Well */
+.sr-board-frame {
+  background: var(--well-bg);
+  border: 2px solid #2b323d;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  position: relative;
+}
+
+.sr-board-frame.solved-glow {
+  border-color: rgba(16, 185, 129, 0.65);
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.72),
+    0 0 0 3px rgba(16, 185, 129, 0.16);
+}
+
+.sr-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.sr-mode-pill {
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--amber-hi);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.sr-board-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 488px;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.sr-board-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+
+@keyframes srBeamFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+.sr-beam-pulse {
+  animation: srBeamFlow 0.9s linear infinite;
+}
+
+@keyframes srTutPulse {
+  0%, 100% { stroke-opacity: 0.95; stroke-width: 2.4; }
+  50% { stroke-opacity: 0.35; stroke-width: 4; }
+}
+
+.sr-tut-ring {
+  animation: srTutPulse 1.2s ease-in-out infinite;
+}
+
+.sr-cell-hit {
+  cursor: pointer;
+}
+
+.sr-cell-fixed {
+  cursor: default;
+}
+
+.sr-rot-group {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Inspector Readout Strip */
+.sr-inspector {
+  background: var(--chassis-panel);
+  border: 1px solid var(--chassis-border);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 12px;
+  color: var(--ink-mid);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sr-inspector code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+/* Tactile Action Keycaps */
+.sr-keybar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.sr-key {
+  appearance: none;
+  border: 1px solid #bab3a5;
+  background: linear-gradient(180deg, #faf8f4 0%, #ede9e0 100%);
+  color: var(--ink-strong);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #b8b1a3, 0 4px 8px rgba(0,0,0,0.08);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.sr-key:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #f2efe7 100%);
+}
+
+.sr-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b8b1a3;
+}
+
+.sr-key:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sr-key.primary {
+  background: linear-gradient(180deg, #f97316 0%, var(--orange-key) 100%);
+  border-color: var(--orange-key-dark);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #9a3412, 0 4px 10px rgba(234, 88, 12, 0.24);
+}
+
+.sr-key.emerald {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  border-color: #047857;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #065f46, 0 4px 10px rgba(16, 185, 129, 0.24);
+}
+
+/* Right Column Cards */
+.sr-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sr-card {
+  background: #f6f3ec;
+  border: 1px solid var(--chassis-border);
+  border-radius: 13px;
+  padding: 14px 15px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.sr-card-h {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Hardware Module Legend Grid */
+.sr-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sr-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #ece8df;
+  border: 1px solid #d5cfc3;
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+
+.sr-legend-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: #181d24;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sr-legend-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+
+.sr-legend-desc {
+  font-size: 11px;
+  color: var(--ink-mid);
+  line-height: 1.3;
+}
+
+/* Archive & Date Selector */
+.sr-archive-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.sr-date-pill {
+  appearance: none;
+  border: 1px solid #ccc6b9;
+  background: #fdfcf9;
+  border-radius: 8px;
+  padding: 7px 8px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-strong);
+}
+
+.sr-date-pill.active {
+  border-color: var(--orange-key);
+  background: rgba(234, 88, 12, 0.08);
+}
+
+.sr-date-pill small {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.sr-date-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.sr-date-input {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--chassis-border);
+  background: #ffffff;
+  color: var(--ink-strong);
+}
+
+/* Share Result Card & Histogram */
+.sr-share-box {
+  background: #151921;
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  border: 1px solid #2b3340;
+  margin-bottom: 10px;
+}
+
+.sr-hist-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sr-hist-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.sr-hist-track {
+  height: 16px;
+  background: #e3ded4;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.sr-hist-fill {
+  height: 100%;
+  background: #64748b;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.sr-hist-fill.you {
+  background: var(--emerald);
+}
+
+.sr-toast {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #047857;
+}
+
+/* Mobile Responsive (390x844 and narrow viewports) */
+@media (max-width: 880px) {
+  body {
+    padding: 8px 6px 18px;
+  }
+  .sr-shell {
+    padding: 12px 11px 14px;
+    border-radius: 14px;
+  }
+  .sr-console {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .sr-title {
+    font-size: 18px;
+  }
+  .sr-tab {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .sr-legend-grid {
+    grid-template-columns: 1fr;
+  }
+}

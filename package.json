@@ -1,0 +1,21 @@
+{
+  "name": "signal-relay-daily",
+  "version": "1.0.0",
+  "description": "Signal Relay (信号中继) — Deterministic daily spatial circuit & logic-gate puzzle for Web, Reddit Devvit, and ModelScope Studio",
+  "license": "MIT",
+  "type": "module",
+  "author": "z121245017-ai <z121245017@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/z121245017-ai/signal-relay-daily.git"
+  },
+  "homepage": "https://z121245017-ai.github.io/signal-relay-daily/",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify:cdp": "node scripts/verify-cdp.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
