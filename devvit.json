@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "signal-relay-daily",
+  "name": "signal-relay-game",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -51,5 +51,8 @@
         "defaultValue": false
       }
     }
+  },
+  "dev": {
+    "subreddit": "signal_relay_game_dev"
   }
 }

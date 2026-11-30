@@ -17,7 +17,7 @@
     "verify:cdp": "node scripts/verify-cdp.mjs",
     "render:demo": "node scripts/render-demo-video.mjs",
     "build:reddit": "npm run check:types && vite build",
-    "pack:reddit": "npm run build:reddit && devvit bundle actor signal-relay-daily",
+    "pack:reddit": "npm run build:reddit && devvit bundle actor signal-relay-game",
     "login:reddit": "devvit login",
     "upload:reddit": "devvit upload",
     "check:types": "tsc --noEmit"
