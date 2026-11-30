@@ -52,6 +52,8 @@ test('official SDK parses the deployed v1 config, web entry and CJS server', () 
   const parsed = parseAppConfig(JSON.stringify(config), false);
   assert.equal(config.$schema, 'https://developers.reddit.com/schema/config-file.v1.json');
   assert.equal(parsed.post.entrypoints.default.entry, 'index.html');
+  assert.equal(parsed.post.entrypoints.default.height, 'tall');
+  assert.equal(parsed.post.entrypoints.game.entry, 'game.html');
   assert.equal(parsed.server.entry, 'index.cjs');
   assert.equal(parsed.scripts.build, 'npm run build:reddit');
 });

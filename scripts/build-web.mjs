@@ -22,6 +22,7 @@ const MODULE_ORDER = [
   'src/engine/tutorial.mjs',
   'src/ui/audio.mjs',
   'src/ui/i18n.mjs',
+  'src/ui/board.mjs',
   'src/ui/app.mjs',
 ];
 

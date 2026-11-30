@@ -1,0 +1,77 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #10151b;
+  color: #f3f5f3;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+.invite {
+  width: min(100%, 60rem);
+  height: 100%;
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 46px);
+  display: grid;
+  grid-template: "copy board" minmax(0, 1fr) "action board" minmax(0, 1fr) / minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(16px, 3vw, 40px);
+}
+
+header { grid-area: copy; align-self: end; }
+time, #stats { font: 600 13px/1.4 ui-monospace, monospace; }
+time { color: #fbbf24; }
+h1 { font-size: clamp(34px, 6vw, 64px); letter-spacing: -0.05em; line-height: 1.05; margin: 8px 0; }
+p { margin: 0; }
+#instructions { color: #c8d2db; line-height: 1.4; font-size: clamp(15px, 2vw, 18px); }
+figure {
+  grid-area: board;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+figure svg {
+  width: min(100cqw, 100cqh);
+  height: auto;
+  background: #121820;
+  border: 1px solid #354454;
+  border-radius: 12px;
+}
+footer { grid-area: action; align-self: start; }
+#stats { margin-bottom: 9px; color: #afc2cb; }
+#play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 46px;
+  padding: 9px 18px;
+  border-radius: 6px;
+  background: #fbbf24;
+  color: #161715;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 700;
+}
+#play:hover { background: #ffd160; }
+#play:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+
+@media (max-width: 570px) and (min-height: 325px) {
+  .invite {
+    grid-template: "copy" auto "board" minmax(0, 1fr) "action" auto / minmax(0, 1fr);
+    gap: clamp(8px, 2.6vh, 15px);
+  }
+  h1 { margin: 3px 0; }
+  #play { width: 100%; }
+}
+
+@media (max-height: 324px) {
+  .invite { padding: 12px; gap: 6px 14px; grid-template-rows: auto minmax(0, 1fr); }
+  header, footer { align-self: center; }
+  h1 { margin: 2px 0; font-size: 26px; }
+  #instructions, #stats { font-size: 12px; }
+  #play { min-height: 42px; padding: 6px 11px; font-size: 15px; }
+}

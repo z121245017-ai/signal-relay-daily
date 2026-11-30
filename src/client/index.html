@@ -4,9 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Signal Relay · Daily Circuit</title>
+    <link rel="stylesheet" href="./preview.css" />
   </head>
   <body>
-    <div id="app" style="width:100%;display:flex;justify-content:center"></div>
-    <script type="module" src="./main.mjs"></script>
+    <main class="invite">
+      <header>
+        <time id="issue">Daily circuit</time>
+        <h1>Signal Relay</h1>
+        <p id="instructions">Rotate the tiles to light up every receiver.</p>
+      </header>
+      <figure id="board" aria-label="Starting circuit"></figure>
+      <footer>
+        <p id="stats" aria-live="polite"></p>
+        <a id="play" href="./game.html"><span>Play circuit</span> <b aria-hidden="true">↗</b></a>
+      </footer>
+    </main>
+    <script type="module" src="./preview.mjs"></script>
   </body>
 </html>

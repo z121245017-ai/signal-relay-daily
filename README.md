@@ -94,6 +94,8 @@ npm test
 npm run pack:reddit
 ```
 
+With Chrome or Chromium installed, run `npm run verify:reddit-feed` to check that the board and play control fit six feed sizes from 320×420 to 880×512. Set `CHROME_BIN` if your browser is outside its usual location.
+
 `pack:reddit` type-checks the server, then runs the official Devvit Vite plugin and `devvit bundle actor`. It creates the web assets in `dist/client`, the Node server in `dist/server/index.cjs` and a local actor bundle in `dist/`. With dependencies installed it can run offline. The Pages and ModelScope editions have a separate build command, `npm run build`. To exercise the checked-in Pages edition in desktop and mobile Chrome, run `npm run verify:cdp`.
 
 ## Upload and play on Reddit
@@ -110,7 +112,7 @@ npm run pack:reddit
    npx --no-install devvit install r/SignalRelayDaily
    ```
 
-3. Open the moderator menu in r/SignalRelayDaily and select **Post today's Signal Relay**. Verify the game loads from the new post, rotate a tile, and solve the circuit to see the verified leaderboard. The post keeps its original UTC puzzle on later visits. The share button posts the verified result through the game bot. Moderators can enable the optional daily post at 00:05 UTC in the installation settings.
+3. Open the moderator menu in r/SignalRelayDaily and select **Post today's Signal Relay**. The feed card shows the starting board for that post's UTC date. Check that you can scroll past it, then tap **Play circuit**. This tap opens the full game in Reddit's expanded view. Anyone can play. Signed-in players can submit a score and share a verified result through the game bot. Moderators can enable the optional daily post at 00:05 UTC in the installation settings.
 4. For the hackathon, open that actual post in a separate signed-out browser. Copy its permalink, the test subreddit URL and the app listing into Devpost after checking public access. The first upload is private. Follow Reddit’s app review or playtest access requirements if an outside reader cannot play.
 
 See the [Devvit configuration](https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_configuration), [CLI reference](https://developers.reddit.com/docs/guides/tools/devvit_cli) and [competition rules](https://redditgameofday2026.devpost.com/rules).
