@@ -38,7 +38,7 @@ function startStaticServer(docsDir) {
       res.end(fs.readFileSync(filePath));
     });
     server.listen(0, '127.0.0.1', () => {
-      resolve({ server, port: server.address().port });
+      resolve({ server, origin: `http://${server.address().address}:${server.address().port}` });
     });
   });
 }
@@ -101,7 +101,7 @@ class CdpSession {
 }
 
 async function main() {
-  const { server, port } = await startStaticServer(path.join(ROOT, 'docs'));
+  const { server, origin } = await startStaticServer(path.join(ROOT, 'docs'));
   const tmpProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-cdp-'));
   let chromeProc = null;
 
@@ -134,7 +134,7 @@ async function main() {
         if (ev.method === 'Network.requestWillBeSent') {
           const url = ev.params?.request?.url || '';
           if (
-            !url.startsWith(`http://127.0.0.1:${port}/`) &&
+            !url.startsWith(`${origin}/`) &&
             !url.startsWith('data:') &&
             url !== 'about:blank'
           ) {
@@ -164,7 +164,7 @@ async function main() {
       deviceScaleFactor: 2,
       mobile: false,
     });
-    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?lang=en` });
+    await cdp.send('Page.navigate', { url: `${origin}/?lang=en` });
     await new Promise((r) => setTimeout(r, 450));
 
     const todayStr = formatUtcDate(new Date());

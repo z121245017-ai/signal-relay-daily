@@ -290,7 +290,7 @@ function startStaticServer(dir) {
       res.writeHead(200, { 'Content-Type': mime });
       res.end(fs.readFileSync(fp));
     });
-    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+    server.listen(0, '127.0.0.1', () => resolve({ server, origin: `http://${server.address().address}:${server.address().port}` }));
   });
 }
 
@@ -355,7 +355,7 @@ async function main() {
   fs.mkdirSync(chromeProfile, { recursive: true });
 
   // Use a deterministic showcase date ('2026-11-30' 5x5 weekday OR today's board) — let's solve whatever board boots live!
-  const { server, port } = await startStaticServer(DOCS_DIR);
+  const { server, origin } = await startStaticServer(DOCS_DIR);
   let chromeProc = null;
 
   try {
@@ -382,7 +382,7 @@ async function main() {
       mobile: false,
     });
 
-    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/?lang=en` });
+    await cdp.send('Page.navigate', { url: `${origin}/?lang=en` });
     await new Promise((r) => setTimeout(r, 500));
 
     // Read active live UTC date from the booted app and compute exact optimal BFS moves

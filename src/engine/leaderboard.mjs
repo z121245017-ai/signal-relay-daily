@@ -13,6 +13,31 @@ export class MemoryRedisAdapter {
     this.hashes = new Map();
     this.zsets = new Map();
     this.kv = new Map();
+    this.versions = new Map();
+  }
+
+  markChanged(key) {
+    this.versions.set(key, (this.versions.get(key) || 0) + 1);
+  }
+
+  // Mirror WATCH / MULTI for local games and tests sharing this adapter.
+  async watch(...keys) {
+    const versions = keys.map((key) => this.versions.get(key));
+    const writes = [];
+    const command = (method) => (...args) => writes.push(() => this[method](...args));
+    return {
+      multi() {},
+      unwatch() {},
+      discard() { writes.length = 0; },
+      hSet: command('hSet'),
+      hIncrBy: command('hIncrBy'),
+      zAdd: command('zAdd'),
+      exec: async () => {
+        if (keys.some((key, i) => this.versions.get(key) !== versions[i])) return [];
+        // Each in-memory write mutates synchronously before it returns its promise.
+        return Promise.all(writes.map((write) => write()));
+      },
+    };
   }
 
   async hGet(key, field) {
@@ -26,6 +51,7 @@ export class MemoryRedisAdapter {
     for (const [f, v] of Object.entries(fieldValues)) {
       h.set(f, String(v));
     }
+    this.markChanged(key);
     return Object.keys(fieldValues).length;
   }
 
@@ -40,6 +66,7 @@ export class MemoryRedisAdapter {
     const h = this.hashes.get(key);
     const next = Number(h.get(field) || 0) + delta;
     h.set(field, String(next));
+    this.markChanged(key);
     return next;
   }
 
@@ -50,6 +77,7 @@ export class MemoryRedisAdapter {
     for (const item of items) {
       z.set(item.member, Number(item.score));
     }
+    this.markChanged(key);
     return items.length;
   }
 
@@ -138,6 +166,99 @@ export class SignalRelayLeaderboardStore {
     };
   }
 
+  // Only the ends of each contiguous run need lengths. Older stored solves
+  // predate this index, so recover a missing boundary from their actual receipts.
+  async adjacentRun(userId, day, direction, stats) {
+    const neighbor = addUtcDays(day, direction);
+    const known = await this.redis.hGet(`sr:runs:${userId}`, neighbor);
+    if (known !== undefined && known !== null) return Number(known);
+    if (direction === -1 && neighbor === stats.lastSolvedDate) return stats.currentStreak;
+    if (direction === 1 && stats.lastSolvedDate && stats.currentStreak > 0 &&
+        neighbor === addUtcDays(stats.lastSolvedDate, 1 - stats.currentStreak)) {
+      return stats.currentStreak;
+    }
+    let length = 0;
+    let date = neighbor;
+    while (await this.redis.hGet(`sr:solve:${date}:${userId}`, 'moveCount')) {
+      length += 1;
+      date = addUtcDays(date, direction);
+    }
+    return length;
+  }
+
+  async recordSolve(userId, username, verified, elapsedMs, score) {
+    const day = verified.dateStr;
+    const userKey = `sr:user:${userId}`;
+    const receiptKey = `sr:solve:${day}:${userId}`;
+    const histKey = `sr:hist:${day}`;
+    const bucket = (moves) => moves - verified.par >= 4 ? '4+' : String(Math.max(0, moves - verified.par));
+
+    // The receipt and the aggregate must commit together, even across server instances.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const tx = await this.redis.watch(userKey, receiptKey);
+      let queued = false;
+      let executing = false;
+      try {
+        const [receipt, stats] = await Promise.all([
+          this.redis.hGetAll(receiptKey), this.getUserStats(userId),
+        ]);
+        const first = !receipt.moveCount;
+        if (!first && score >= Number(receipt.bestComposite)) {
+          await tx.unwatch();
+          return { first, stats, moves: Number(receipt.moveCount) };
+        }
+
+        let boundaries;
+        if (first) {
+          const [left, right] = await Promise.all([
+            this.adjacentRun(userId, day, -1, stats), this.adjacentRun(userId, day, 1, stats),
+          ]);
+          const length = left + 1 + right;
+          const last = addUtcDays(day, right);
+          boundaries = { [addUtcDays(day, -left)]: String(length), [last]: String(length) };
+          stats.totalSolved += 1;
+          stats.maxStreak = Math.max(stats.maxStreak, length);
+          if (!stats.lastSolvedDate || last >= stats.lastSolvedDate) {
+            stats.currentStreak = length;
+            stats.lastSolvedDate = last;
+          }
+        }
+        if (verified.moveCount <= verified.par && (first || Number(receipt.moveCount) > verified.par)) {
+          stats.parSolves += 1;
+        }
+
+        await tx.multi();
+        queued = true;
+        if (first) await tx.hSet(`sr:runs:${userId}`, boundaries);
+        if (first || bucket(Number(receipt.moveCount)) !== bucket(verified.moveCount)) {
+          if (!first) await tx.hIncrBy(histKey, bucket(Number(receipt.moveCount)), -1);
+          await tx.hIncrBy(histKey, bucket(verified.moveCount), 1);
+        }
+        // Devvit hash values travel over protobuf as strings.
+        const statsFields = Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, String(value)]));
+        await tx.hSet(userKey, { ...statsFields, username });
+        await tx.hSet(receiptKey, {
+          moveCount: String(verified.moveCount), elapsedMs: String(elapsedMs),
+          replayHash: verified.replayHash, bestComposite: String(score),
+        });
+        await tx.zAdd(`sr:lb:${day}`, { member: `${userId}:${username}`, score });
+        executing = true;
+        const result = await tx.exec();
+        if (result?.length && result[0] !== null) return { first, stats, moves: verified.moveCount };
+      } catch (error) {
+        if (!executing) {
+          if (queued) await tx.discard();
+          else await tx.unwatch();
+        }
+        // Other Redis failures must stay visible. A later replay can reconcile an uncertain commit.
+        if (!executing || !/watched key|transaction (?:was )?(?:aborted|conflict)|redis: transaction failed/i.test(String(error))) {
+          throw error;
+        }
+      }
+    }
+    return null;
+  }
+
   /**
    * Verifies move replay server-side, updates streak & leaderboard idempotently.
    */
@@ -162,89 +283,10 @@ export class SignalRelayLeaderboardStore {
     // Composite ascending score: moves * 10_000_000 + elapsedMs (lower is better!)
     const compositeScore = verification.moveCount * 10000000 + cleanElapsed;
 
-    const receiptKey = `sr:solve:${dateStr}:${userId}`;
-    const existingReceipt = await this.redis.hGetAll(receiptKey);
-    const firstSolveToday = !existingReceipt.moveCount;
-
-    let stats = await this.getUserStats(userId);
-
-    if (firstSolveToday) {
-      const yesterday = addUtcDays(dateStr, -1);
-      const nextStreak =
-        stats.lastSolvedDate === yesterday
-          ? stats.currentStreak + 1
-          : stats.lastSolvedDate === dateStr
-            ? stats.currentStreak
-            : 1;
-      const nextMax = Math.max(stats.maxStreak, nextStreak);
-      const nextTotal = stats.totalSolved + 1;
-      const nextParSolves =
-        stats.parSolves + (verification.deltaFromPar <= 0 ? 1 : 0);
-
-      await this.redis.hSet(`sr:user:${userId}`, {
-        username,
-        currentStreak: nextStreak,
-        maxStreak: nextMax,
-        totalSolved: nextTotal,
-        parSolves: nextParSolves,
-        lastSolvedDate: dateStr,
-      });
-
-      const bucketField =
-        verification.deltaFromPar >= 4
-          ? '4+'
-          : String(Math.max(0, verification.deltaFromPar));
-      await this.redis.hIncrBy(`sr:hist:${dateStr}`, bucketField, 1);
-
-      await this.redis.hSet(receiptKey, {
-        moveCount: verification.moveCount,
-        elapsedMs: cleanElapsed,
-        replayHash: verification.replayHash,
-        bestComposite: compositeScore,
-      });
-      await this.redis.zAdd(`sr:lb:${dateStr}`, {
-        member: `${userId}:${username}`,
-        score: compositeScore,
-      });
-
-      stats = {
-        currentStreak: nextStreak,
-        maxStreak: nextMax,
-        totalSolved: nextTotal,
-        parSolves: nextParSolves,
-        lastSolvedDate: dateStr,
-      };
-    } else {
-      // Idempotent repeat submission: never double-count streak/histogram; only improve best score
-      const prevBest = Number(existingReceipt.bestComposite || Infinity);
-      if (compositeScore < prevBest) {
-        await this.redis.hSet(receiptKey, {
-          moveCount: verification.moveCount,
-          elapsedMs: cleanElapsed,
-          replayHash: verification.replayHash,
-          bestComposite: compositeScore,
-        });
-        await this.redis.zAdd(`sr:lb:${dateStr}`, {
-          member: `${userId}:${username}`,
-          score: compositeScore,
-        });
-        if (
-          verification.deltaFromPar <= 0 &&
-          Number(existingReceipt.moveCount) > verification.par
-        ) {
-          stats.parSolves += 1;
-          await this.redis.hSet(`sr:user:${userId}`, {
-            parSolves: stats.parSolves,
-          });
-        }
-      }
-    }
-
+    const recorded = await this.recordSolve(userId, username, verification, cleanElapsed, compositeScore);
+    if (!recorded) return { ok: false, reason: 'RETRY_SAVE' };
+    const { first: firstSolveToday, moves: effectiveMoves, stats } = recorded;
     const liveBuckets = await this.redis.hGetAll(`sr:hist:${dateStr}`);
-    const effectiveMoves = firstSolveToday
-      ? verification.moveCount
-      : Math.min(verification.moveCount, Number(existingReceipt.moveCount));
-
     const histogram = buildMoveHistogram(
       dateStr,
       verification.par,

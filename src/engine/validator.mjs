@@ -120,6 +120,8 @@ export function formatShareCard(verification, meta = {}) {
     rows = [...rows.slice(0, 3), '⋯', ...rows.slice(-4)];
   }
 
+  if (meta.includeStats === false) return [header, ...rows].join('\n');
+
   const footer =
     lang === 'zh'
       ? `🔥 连胜 ${streak} 天 · 击败 ${100 - percentileTop}% 玩家`

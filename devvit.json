@@ -1,17 +1,52 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "signal-relay-daily",
-  "version": "1.0.0",
   "post": {
-    "client": {
-      "dir": "docs",
-      "entry": "docs/index.html"
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "entry": "index.html",
+        "height": "tall"
+      }
     }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
   },
   "permissions": {
     "redis": true,
-    "reddit": {
-      "enable": true
+    "reddit": true
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Post today's Signal Relay",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/create"
+      }
+    ]
+  },
+  "scheduler": {
+    "tasks": {
+      "post_daily_signal_relay": {
+        "endpoint": "/internal/scheduler/daily",
+        "cron": "5 0 * * *"
+      }
+    }
+  },
+  "scripts": {
+    "build": "npm run build:reddit",
+    "dev": "vite build --watch"
+  },
+  "settings": {
+    "subreddit": {
+      "autoPost": {
+        "type": "boolean",
+        "label": "Post a new daily circuit at 00:05 UTC",
+        "defaultValue": false
+      }
     }
   }
 }

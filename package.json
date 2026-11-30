@@ -14,9 +14,27 @@
     "build": "node scripts/build-web.mjs",
     "test": "node --test tests/*.test.mjs",
     "verify:cdp": "node scripts/verify-cdp.mjs",
-    "render:demo": "node scripts/render-demo-video.mjs"
+    "render:demo": "node scripts/render-demo-video.mjs",
+    "build:reddit": "npm run check:types && vite build",
+    "pack:reddit": "npm run build:reddit && devvit bundle actor signal-relay-daily",
+    "login:reddit": "devvit login",
+    "upload:reddit": "devvit upload",
+    "check:types": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@devvit/web": "0.15.6",
+    "@hono/node-server": "2.1.6",
+    "hono": "4.13.17"
+  },
+  "devDependencies": {
+    "@devvit/shared-types": "0.15.6",
+    "@devvit/start": "0.15.6",
+    "@types/node": "24.13.3",
+    "devvit": "0.15.6",
+    "typescript": "6.0.3",
+    "vite": "8.3.7"
   }
 }

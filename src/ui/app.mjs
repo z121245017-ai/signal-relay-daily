@@ -21,9 +21,9 @@ import { I18N } from './i18n.mjs';
 
 const STORAGE_KEY = 'signal_relay_ledger_v1';
 
-function loadLedger() {
+function loadLedger(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return { solves: {}, currentStreak: 0, maxStreak: 0, lastSolvedDate: null };
     const parsed = JSON.parse(raw);
     return {
@@ -37,9 +37,9 @@ function loadLedger() {
   }
 }
 
-function saveLedger(ledger) {
+function saveLedger(key, ledger) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
+    localStorage.setItem(key, JSON.stringify(ledger));
   } catch {
     // ignore private mode storage limits
   }
@@ -59,21 +59,11 @@ function detectInitialLang() {
   return nav.startsWith('zh') ? 'zh' : 'en';
 }
 
-function isDevvitEmbedded() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('devvit') === '1') return true;
-    const host = (window.location.hostname || '').toLowerCase();
-    return host.endsWith('.devvit.net') || Boolean(window.__DEVVIT_CONTEXT__);
-  } catch {
-    return false;
-  }
-}
-
-export function mountSignalRelayApp(rootEl) {
+export function mountSignalRelayApp(rootEl, redditHost = null) {
   const audio = createHardwareAudio();
-  const todayUtc = formatUtcDate(new Date());
+  const todayUtc = isValidDateStr(redditHost?.dateStr) ? redditHost.dateStr : formatUtcDate(new Date());
   const tutorialStages = getTutorialStages();
+  const ledgerKey = redditHost ? `${STORAGE_KEY}:reddit:${redditHost.userId || 'guest'}` : STORAGE_KEY;
 
   const state = {
     lang: detectInitialLang(),
@@ -91,57 +81,56 @@ export function mountSignalRelayApp(rootEl) {
     elapsedSec: 0,
     solvedVerification: null,
     toastMsg: '',
-    ledger: loadLedger(),
+    ledger: loadLedger(ledgerKey),
     devvitHost: {
-      active: isDevvitEmbedded(),
+      active: Boolean(redditHost?.userId),
       username: null,
       topLeaderboard: [],
     },
   };
 
   let timerHandle = null;
+  let receivedSolveAck = false;
 
   function t(key) {
     return I18N[state.lang][key] || I18N.en[key] || key;
   }
 
-  function postToDevvit(payload) {
-    if (!state.devvitHost.active) return;
-    try {
-      window.parent.postMessage(
-        { type: 'devvit-message', data: { message: payload } },
-        '*'
-      );
-    } catch {
-      // ignore cross-origin frame restrictions
-    }
+  function rememberServerStreak(streak) {
+    if (!streak) return;
+    state.ledger.currentStreak = Number(streak.currentStreak);
+    state.ledger.maxStreak = Number(streak.maxStreak);
+    state.ledger.lastSolvedDate = streak.lastSolvedDate || null;
+    saveLedger(ledgerKey, state.ledger);
   }
 
-  window.addEventListener('message', (ev) => {
-    const msg = ev.data;
-    if (!msg || typeof msg !== 'object') return;
-    const inner = msg.type === 'devvit-message' ? msg.data?.message || msg.data : msg;
+  async function postToDevvit(payload) {
+    if (!redditHost || (!redditHost.userId && payload.type !== 'SR_WEBVIEW_READY')) return;
+    let inner;
+    try {
+      inner = await redditHost.send(payload);
+    } catch {
+      state.toastMsg = t('redditUnavailableToast');
+      renderAll();
+      return;
+    }
     if (inner && inner.type === 'SR_HOST_INIT') {
-      state.devvitHost.active = true;
       state.devvitHost.username = inner.username || null;
-      if (inner.streak) {
-        state.ledger.currentStreak = Number(inner.streak.currentStreak || state.ledger.currentStreak);
-        state.ledger.maxStreak = Number(inner.streak.maxStreak || state.ledger.maxStreak);
-      }
-      if (Array.isArray(inner.topLeaderboard)) {
+      if (!receivedSolveAck) rememberServerStreak(inner.streak);
+      if (!receivedSolveAck && Array.isArray(inner.topLeaderboard)) {
         state.devvitHost.topLeaderboard = inner.topLeaderboard;
       }
       renderAll();
     } else if (inner && inner.type === 'SR_SUBMIT_ACK' && inner.result?.ok) {
-      state.ledger.currentStreak = inner.result.streak.currentStreak;
-      state.ledger.maxStreak = inner.result.streak.maxStreak;
+      receivedSolveAck = true;
+      rememberServerStreak(inner.result.streak);
       state.devvitHost.topLeaderboard = inner.result.topLeaderboard || [];
       renderAll();
     } else if (inner && inner.type === 'SR_COMMENT_POSTED') {
-      state.toastMsg = t('redditPostedToast');
+      state.toastMsg = t(inner.ok ? 'redditPostedToast' : 'redditUnavailableToast');
       renderAll();
     }
-  });
+  }
 
   function loadPuzzleIntoState(puzzleObj) {
     state.puzzle = puzzleObj;
@@ -155,12 +144,20 @@ export function mountSignalRelayApp(rootEl) {
     state.startedAtMs = Date.now();
     state.elapsedSec = 0;
 
-    // Restore solved badge if daily circuit was already solved earlier in this browser
+    // Restore the same board, move count and clock as the verified saved result.
     if (state.mode === 'daily' && state.ledger.solves[puzzleObj.dateStr]) {
       const saved = state.ledger.solves[puzzleObj.dateStr];
       if (Array.isArray(saved.moves)) {
         const check = verifySolutionReplay(puzzleObj.dateStr, saved.moves, { puzzle: puzzleObj });
         if (check.valid) {
+          state.moves = saved.moves.map(({ r, c }) => ({ r, c }));
+          for (const { r, c } of state.moves) {
+            const idx = r * puzzleObj.size + c;
+            state.rots[idx] = (state.rots[idx] + 1) & 3;
+            state.visualDeg[idx] += 90;
+          }
+          state.elapsedSec = Math.max(0, Number(saved.elapsedSec) || 0);
+          state.startedAtMs -= state.elapsedSec * 1000;
           state.solvedVerification = check;
         }
       }
@@ -206,16 +203,16 @@ export function mountSignalRelayApp(rootEl) {
     const isFirstToday = !prev;
 
     if (isFirstToday) {
-      const yesterday = addUtcDays(dStr, -1);
-      const nextStreak =
-        state.ledger.lastSolvedDate === yesterday
-          ? state.ledger.currentStreak + 1
-          : state.ledger.lastSolvedDate === dStr
-            ? state.ledger.currentStreak
-            : 1;
-      state.ledger.currentStreak = nextStreak;
-      state.ledger.maxStreak = Math.max(state.ledger.maxStreak, nextStreak);
-      state.ledger.lastSolvedDate = dStr;
+      const latest = state.ledger.lastSolvedDate;
+      if (!latest || dStr > latest) {
+        state.ledger.currentStreak = latest === addUtcDays(dStr, -1) ? state.ledger.currentStreak + 1 : 1;
+        state.ledger.lastSolvedDate = dStr;
+      }
+      // A replay on an older post can bridge locally saved dates without rewinding the latest streak.
+      let localRun = 0;
+      for (let date = state.ledger.lastSolvedDate; date === dStr || state.ledger.solves[date]; date = addUtcDays(date, -1)) localRun++;
+      state.ledger.currentStreak = Math.max(state.ledger.currentStreak, localRun);
+      state.ledger.maxStreak = Math.max(state.ledger.maxStreak, state.ledger.currentStreak);
     }
 
     if (!prev || verification.moveCount < prev.moveCount) {
@@ -226,7 +223,7 @@ export function mountSignalRelayApp(rootEl) {
         elapsedSec: state.elapsedSec,
       };
     }
-    saveLedger(state.ledger);
+    saveLedger(ledgerKey, state.ledger);
 
     postToDevvit({
       type: 'SR_SUBMIT_SOLVE',
@@ -290,6 +287,7 @@ export function mountSignalRelayApp(rootEl) {
     const idx = last.r * state.puzzle.size + last.c;
     state.rots[idx] = (state.rots[idx] + 3) & 3;
     state.visualDeg[idx] -= 90;
+    state.solvedVerification = null;
     state.hintCell = null;
     audio.playUndoClick();
     renderAll();
@@ -300,6 +298,9 @@ export function mountSignalRelayApp(rootEl) {
     state.rots = state.puzzle.cells.map((c) => c.rot & 3);
     state.visualDeg = state.puzzle.cells.map((c) => (c.rot & 3) * 90);
     state.moves = [];
+    state.solvedVerification = null;
+    state.startedAtMs = Date.now();
+    state.elapsedSec = 0;
     state.hintCell = null;
     audio.playUndoClick();
     renderAll();
@@ -639,6 +640,7 @@ export function mountSignalRelayApp(rootEl) {
         lang: state.lang,
         streak: Math.max(1, state.ledger.currentStreak),
         percentileTop: hist.percentileTop,
+        includeStats: !redditHost,
       });
       const badgeText =
         ver.deltaFromPar <= 0
@@ -661,7 +663,11 @@ export function mountSignalRelayApp(rootEl) {
         )
         .join('');
 
-      const redditBtn = state.devvitHost.active
+      const boardRows = state.devvitHost.topLeaderboard.map(({ rank, username, moveCount }) => {
+        const name = String(username).replace(/[^A-Za-z0-9_-]/g, '');
+        return `<li>${Number(rank)}. ${name} · ${Number(moveCount)} ${t('movesLabel')}</li>`;
+      }).join('');
+      const redditBtn = state.devvitHost.active && state.puzzle.dateStr === todayUtc
         ? `<button type="button" class="sr-key primary" id="srRedditPostBtn" style="width:100%;margin-top:8px">${t('redditCommentBtn')}</button>`
         : '';
 
@@ -675,13 +681,15 @@ export function mountSignalRelayApp(rootEl) {
           <button type="button" class="sr-key emerald" id="srCopyShareBtn" style="width:100%">📋 ${t('copyShareBtn')}</button>
           ${redditBtn}
           ${state.toastMsg ? `<div class="sr-toast">${state.toastMsg}</div>` : ''}
-          <div style="margin-top:14px">
+          ${redditHost
+            ? (boardRows ? `<div class="sr-card-h">${t('leaderboardTitle')}</div><ul style="list-style:none;padding:0">${boardRows}</ul>` : '')
+            : `          <div style="margin-top:14px">
             <div class="sr-card-h" style="margin-bottom:6px">
               <span>${t('histTitle')}</span>
               <span>Top ${hist.percentileTop}%</span>
             </div>
             <div class="sr-hist-rows">${histHtml}</div>
-          </div>
+          </div>`}
           <div style="margin-top:12px;text-align:right">
             <button type="button" class="sr-chip-btn" id="srGoArchiveBtn">${t('playArchivePrompt')}</button>
           </div>
@@ -954,11 +962,11 @@ export function mountSignalRelayApp(rootEl) {
     });
 
     rootEl.querySelector('#srRedditPostBtn')?.addEventListener('click', () => {
-      const txt = rootEl.querySelector('#srShareTextBox')?.textContent || '';
       postToDevvit({
         type: 'SR_SHARE_COMMENT',
         dateStr: state.puzzle.dateStr,
-        shareText: txt,
+        moves: state.ledger.solves[state.puzzle.dateStr]?.moves,
+        lang: state.lang,
       });
     });
 

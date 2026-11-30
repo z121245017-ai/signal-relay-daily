@@ -14,7 +14,7 @@ export function createDevvitBridgeHandler({ redis, reddit = null }) {
   const store = new SignalRelayLeaderboardStore(redis);
 
   async function handleMessage(msg, contextMeta = {}) {
-    const userId = contextMeta.userId || 'anon';
+    const userId = contextMeta.userId;
     const username = contextMeta.username || 'redditor';
     const postId = contextMeta.postId || null;
 
@@ -24,7 +24,7 @@ export function createDevvitBridgeHandler({ redis, reddit = null }) {
 
     if (msg.type === 'SR_WEBVIEW_READY') {
       const dateStr = msg.dateStr || formatUtcDate(new Date());
-      const streak = await store.getUserStats(userId);
+      const streak = userId ? await store.getUserStats(userId) : null;
       const topRaw = await redis.zRange(`sr:lb:${dateStr}`, 0, 9);
       const topLeaderboard = (topRaw || []).map((entry, idx) => {
         const sep = entry.member.indexOf(':');

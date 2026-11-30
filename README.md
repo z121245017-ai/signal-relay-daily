@@ -67,11 +67,11 @@ signal-relay-daily/
 │   │   ├── audio.mjs         # Pure WebAudio rotary switch click & analog chord synth
 │   │   ├── i18n.mjs          # Bilingual EN / 中文 copy dictionary
 │   │   └── styles.css        # Industrial anodized-aluminum & recessed PCB styling
-│   └── devvit/
-│       ├── main.tsx          # @devvit/public-api Interactive Post, UTC scheduler & WebView bridge
-│       └── server.mjs        # Server-side anti-cheat replay validation & Redis store bridge
+│   ├── devvit/server.mjs     # Shared replay and leaderboard handler
+│   ├── client/               # Reddit web entry, game UI and same-origin API calls
+│   └── server/               # Devvit HTTP routes, moderator menu and daily posts
 ├── docs/
-│   └── index.html            # Self-contained single-file production bundle (GitHub Pages & Devvit Web)
+│   └── index.html            # Self-contained GitHub Pages edition
 ├── modelscope_space/
 │   ├── README.md             # ModelScope Studio `sdk: static` manifest + AI Creation Notes
 │   └── index.html            # Self-contained bilingual studio entry
@@ -79,33 +79,41 @@ signal-relay-daily/
 │   ├── build-web.mjs         # Deterministic zero-dependency single-file HTML bundler
 │   ├── verify-cdp.mjs        # Headless Chrome CDP verifier (1440×900 & 390×844, 0 errors, 0 CDN)
 │   └── render-demo-video.mjs # Automated 60s 1080p CDP + FFmpeg bilingual demo video renderer
-├── tests/
-│   └── signal-relay.test.mjs # 25 unit & regression tests incl. 365-day consecutive BFS audit
-├── devvit.json               # Devvit Web v1 configuration
-└── devvit.yaml               # Devvit classic app manifest
+├── tests/                    # Engine, standalone and Reddit route tests
+├── devvit.json               # Official Devvit Web v1 configuration
+└── vite.config.mjs           # Reddit client and CJS server build
 ```
 
----
+## Run locally
 
-## Local Development, Verification & Deployment
-
-Requires Node.js `>= 20` (zero third-party `npm` dependencies required for engine, build, and tests):
+Use Node.js 24 and install the pinned packages once. The original game tests also run independently with `node --test tests/signal-relay.test.mjs`.
 
 ```bash
-# 1. Rebuild self-contained docs/index.html & modelscope_space/index.html
-npm run build
-
-# 2. Run all 25 unit tests (including 365-day consecutive solvability & BFS par optimality)
+npm ci
 npm test
-
-# 3. Run headless Chrome CDP verification across Desktop (1440×900) & Mobile (390×844)
-npm run verify:cdp
+npm run pack:reddit
 ```
 
-### Deploying to Reddit Devvit
-1. Install the Devvit CLI (`npm install -g devvit`) and authenticate (`devvit login`).
-2. Upload from this directory (`devvit upload`) and install on your test subreddit (`devvit playtest <subreddit>`).
-3. Use the moderator menu item **"Post Today's Signal Relay Circuit"** (or enable the `post_daily_signal_relay` scheduler job) to publish live interactive daily circuits backed by Devvit Redis anti-cheat validation.
+`pack:reddit` type-checks the server, then runs the official Devvit Vite plugin and `devvit bundle actor`. It creates the web assets in `dist/client`, the Node server in `dist/server/index.cjs` and a local actor bundle in `dist/`. With dependencies installed it can run offline. The Pages and ModelScope editions have a separate build command, `npm run build`. To exercise the checked-in Pages edition in desktop and mobile Chrome, run `npm run verify:cdp`.
+
+## Upload and play on Reddit
+
+1. In this directory, sign in as **novacraft_studio**. On first upload, Reddit may ask you to accept the developer terms and reserve an available app name. Use the name the portal actually grants.
+
+   ```bash
+   npx --no-install devvit login && npx --no-install devvit upload
+   ```
+
+2. Install the uploaded version in the public test community that you moderate. The CLI may also create a separate default playtest subreddit.
+
+   ```bash
+   npx --no-install devvit install r/SignalRelayDaily
+   ```
+
+3. Open the moderator menu in r/SignalRelayDaily and select **Post today's Signal Relay**. Verify the game loads from the new post, rotate a tile, and solve the circuit to see the verified leaderboard. The post keeps its original UTC puzzle on later visits. The share button posts the verified result through the game bot. Moderators can enable the optional daily post at 00:05 UTC in the installation settings.
+4. For the hackathon, open that actual post in a separate signed-out browser. Copy its permalink, the test subreddit URL and the app listing into Devpost after checking public access. The first upload is private. Follow Reddit’s app review or playtest access requirements if an outside reader cannot play.
+
+See the [Devvit configuration](https://developers.reddit.com/docs/capabilities/devvit-web/devvit_web_configuration), [CLI reference](https://developers.reddit.com/docs/guides/tools/devvit_cli) and [competition rules](https://redditgameofday2026.devpost.com/rules).
 
 ---
 
